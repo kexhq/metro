@@ -7,7 +7,7 @@
 # further down is run — so a plug refuses a request by answering it.
 #
 #   foul show(request: WebRequest) -> WebRequest do
-#     let user : User = request.assigned(:user).try
+#     let Just(user) = request.assigned(:user)
 #     request.html(App.Views.Chat.page(user))
 #   end
 module Metro.WebRequest
@@ -77,9 +77,9 @@ make WebRequest do
     return named(decoded(text), name) if text.take(1) != "{"
 
     match JSON.parse(text) do
-      Ok(value) => do
-        let fields : {String: Any} = value
-        return fields.get(name).map { |found| "${found}" }
+      Ok(value) => match value do
+        fields: {String: Any} => return fields.get(name).map { |found| "${found}" }
+        _ => return None
       end
       Error(_) => return None
     end
@@ -88,10 +88,12 @@ make WebRequest do
   # A field of a JSON body that is a list; empty when there is no such list.
   let list(name: String) -> [Any] do
     match JSON.parse(this.requestBody) do
-      Ok(value) => do
-        let fields : {String: Any} = value
-        let found : [Any] = fields.get(name).or([])
-        return found
+      Ok(value) => match value do
+        fields: {String: Any} => match fields.get(name).or([]) do
+          found: [Any] => return found
+          _ => return []
+        end
+        _ => return []
       end
       Error(_) => return []
     end
@@ -107,8 +109,9 @@ make WebRequest do
 
   let assign(key: Atom, value: Any) -> WebRequest = WebRequest { ...this, assigns: @assigns.put(key, value) }
 
-  # What was assigned under a key. Annotate where it lands:
-  #   let user : User = request.assigned(:user).try
+  # What was assigned under a key, as an Any: bind it by its pattern where
+  # it must be there, and give it its type where it lands:
+  #   let Just(user) = request.assigned(:user)
   let assigned(key: Atom) -> Any? = @assigns.get(key)
 
   # --- The response -----------------------------------------------------------
