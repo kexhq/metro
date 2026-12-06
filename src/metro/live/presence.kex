@@ -32,33 +32,26 @@ end
 serving Presence do
   # Says what a member of a topic is doing until `lapses`, in place of
   # whatever was said for them before.
-  slot noted(topic: String, member: String, text: String, lapses: Integer) -> Void do
+  async slot noted(topic: String, member: String, text: String, lapses: Integer) do
     new.notes = @notes.reject { |note| note.topic == topic && note.member == member } + [Note { topic: topic, member: member, saying: text, lapses: lapses }]
-    return new
   end
 
   # Takes a member's note back before it lapses.
-  slot lifted(topic: String, member: String) -> Void do
+  async slot lifted(topic: String, member: String) do
     new.notes = @notes.reject { |note| note.topic == topic && note.member == member }
-    return new
   end
 
   # The notes of a topic that still stand at `now`. Lapsed ones, of every
   # topic, are forgotten on the way.
-  slot current(topic: String, now: Integer) -> Reply<[Note]> do
+  slot current(topic: String, now: Integer) -> [Note] do
     new.notes = @notes.filter { |note| note.lapses > now }
-    return { new, reply: new.notes.filter { |note| note.topic == topic } }
+    new.notes.filter { |note| note.topic == topic }
   end
 end
 
 # The notes of a topic that still stand; none when the board does not answer.
 standing : Server<Presence> -> String -> Integer -> [Note]
-foul standing(board, topic, now) do
-  match board.current(topic, now) do
-    Ok(notes) => return notes
-    Error(_) => return []
-  end
-end
+foul standing(board, topic, now) = board.current(topic, now).or([])
 
 # The topic of who has a page open. A member there is "<seat> <who>": the
 # seat — a page's own token, without spaces — tells one of somebody's pages

@@ -31,15 +31,17 @@ foul current : Server<Actions>
 let current = Metro.actions(Actions)
 
 serving Actions do
-  slot createChannel(title: String, access: Access, team: String) -> Reply<Result<Conversation, String>> do
+  # Each answers `T or! String`, so its sender gets one `Result`: the reason
+  # it was refused, or that the message got no answer (`SlotError`).
+  slot createChannel(title: String, access: Access, team: String) -> Conversation or! String do
     let created = App.Rules.channelName(title).then { |name|
       Conversations.open(@user, name, access, team)
     }
     created.each { |channel| Metro.publish("organization:${channel.organizationId}") }
-    return { reply: created }
+    created
   end
 
-  slot send(conversation: String, body: String) -> Reply<Result<Message, String>> do
+  slot send(conversation: String, body: String) -> Message or! String do
     let sent = readable(conversation).then { |open|
       App.Rules.messageBody(body).then { |text| Messages.post(open, @user, text) }
     }
@@ -47,23 +49,22 @@ serving Actions do
       Drafts.discard(@user.id, conversation)
       Metro.publish("conversation:${conversation}")
     }
-    return { reply: sent }
+    sent
   end
 
   # Adds the reaction, or takes it back when it is already this
   # person's.
-  slot react(message: String, emoji: String) -> Reply<Result<Void, String>> do
+  slot react(message: String, emoji: String) -> Void or! String do
     let done = Messages.find(message).then { |found|
       readable(found.conversationId).then { |_| Reactions.toggle(found, @user, emoji) }
     }
     done.each { |found| Metro.publish("conversation:${found.conversationId}") }
-    return { reply: done.map { |_| Void } }
+    done.map { |_| Void }
   end
 
-  # A cast: nothing waits for a draft to be kept.
-  slot keepDraft(conversation: String, body: String) -> Void do
+  # Nothing waits for a draft to be kept.
+  async slot keepDraft(conversation: String, body: String) do
     readable(conversation).each { |_| Drafts.keep(@user.id, conversation, body) }
-    return new
   end
 
   # The conversation, when this person may read it. An id is not a

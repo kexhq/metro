@@ -20,7 +20,7 @@ type Event = Named(String)
            | Chose(Access)
            | Teamed(String)
            | Submitted
-           | Answered(Result<Result<Conversation, String>, CallError>)
+           | Answered(Result<Conversation, SlotError<String>>)
            | Cancelled
 
 record ChannelForm do
@@ -40,46 +40,55 @@ record ChannelForm do
 end
 
 serving ChannelForm do
+  on ::> Event
+
   # Opened from a team, it starts as that team's; asked for a private
   # channel, with "Only the people in it" ticked.
-  slot mounted -> Void = New {
-    access: @closed? then Private else Public,
-    chosen: @team
-  }
+  async slot mounted do
+    new.access = @closed? then Private else Public
+    new.chosen = @team
+  end
 
   # Says what is wrong while somebody types, with the same rule the
   # server checks again.
-  slot on(Named(text)) -> Void = New {
-    title: text,
-    problem: App.Rules.channelName(text).err.or("")
-  }
+  async slot on(Named(text)) do
+    new.title = text
+    new.problem = App.Rules.channelName(text).err.or("")
+  end
 
-  slot on(Chose(access)) -> Void = New { access: access }
+  async slot on(Chose(access)) do
+    new.access = access
+  end
 
-  slot on(Teamed(id)) -> Void = New { chosen: id }
+  async slot on(Teamed(id)) do
+    new.chosen = id
+  end
 
-  foul slot on(Cancelled) -> Void do
+  foul async slot on(Cancelled) do
     Metro.emit(@onClosed)
-    return new
   end
 
   # Asking is not waiting: `Metro.ask` makes the call beside the
   # component and hands back its reply as `Answered`, so the button
   # shows it is busy in the meantime.
-  foul slot on(Submitted) -> Void do
+  foul async slot on(Submitted) do
     Metro.ask({ Actions.current.createChannel(@title, @access, @chosen) }, Answered)
-    return New { waiting?: true, problem: "" }
+    new.waiting? = true
+    new.problem = ""
   end
 
-  foul slot on(Answered(Ok(Ok(channel)))) -> Void do
+  foul async slot on(Answered(Ok(channel))) do
     Metro.emit(@onCreated(channel.id))
-    return New { waiting?: false }
+    new.waiting? = false
   end
 
-  slot on(Answered(Ok(Error(problem)))) -> Void = New { waiting?: false, problem: problem }
+  async slot on(Answered(Error(SlotError.Refused(problem)))) do
+    new.waiting? = false
+    new.problem = problem
+  end
 
-  slot on(Answered(Error(_))) -> Void = New {
-    waiting?: false,
-    problem: "Slick can't be reached. Try again in a moment."
-  }
+  async slot on(Answered(Error(SlotError.Failed(_)))) do
+    new.waiting? = false
+    new.problem = "Slick can't be reached. Try again in a moment."
+  end
 end

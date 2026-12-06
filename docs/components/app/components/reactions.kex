@@ -29,24 +29,32 @@ record Reactions do
 end
 
 serving Reactions do
-  foul slot on(Toggled(emoji)) -> Void do
+  on ::> Event
+
+  foul async slot on(Toggled(emoji)) do
     Metro.ask({ Actions.current.react(@message, emoji) }, { |answer|
-      answer.flatten.err.map { |_| Refused(emoji) }
+      answer.err.map { |_| Refused(emoji) }
     })
-    return New { tallies: toggled(@tallies, emoji) }
+    new.tallies = toggled(@tallies, emoji)
   end
 
-  slot on(Picking) -> Void = New { picking?: true }
-
-  foul slot on(Picked(emoji)) -> Void do
-    Metro.send(this, Toggled(emoji))
-    return New { picking?: false }
+  async slot on(Picking) do
+    new.picking? = true
   end
 
-  slot on(Closed) -> Void = New { picking?: false }
+  foul async slot on(Picked(emoji)) do
+    self.on(Toggled(emoji))
+    new.picking? = false
+  end
+
+  async slot on(Closed) do
+    new.picking? = false
+  end
 
   # Undoes what `Toggled` showed.
-  slot on(Refused(emoji)) -> Void = New { tallies: toggled(@tallies, emoji) }
+  async slot on(Refused(emoji)) do
+    new.tallies = toggled(@tallies, emoji)
+  end
 end
 
 # The tallies with this person's reaction added, or taken back.

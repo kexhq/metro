@@ -131,7 +131,7 @@ module Metro.Storage do
       filename: filename.take(255),
       contentType: declared.empty? then Metro.Static.mimeType(filename) else declared,
       byteSize: content.length,
-      checksum: Digest.sha256(content).hex
+      checksum: Digest.sha256(content)
     }
     return Metro.Storage.put(blob.key, content, blob.contentType)
       .map { |_| blob }

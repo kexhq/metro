@@ -1,25 +1,23 @@
-using Metro.Environment, only: [Development, Test, Production]
-
 describe("Metro.Environment") do
   it("is development unless METRO_ENV says otherwise") do
     with ENV = Mock.Env { vars: {} } do
-      Assert.equal(Metro.Environment.current(), Ok(Development))
+      Assert.equal(Metro.Environment.current(), Ok(Metro.Environment.Development))
     end
     with ENV = Mock.Env { vars: {"METRO_ENV": "test"} } do
-      Assert.equal(Metro.Environment.current(), Ok(Test))
+      Assert.equal(Metro.Environment.current(), Ok(Metro.Environment.Test))
     end
     with ENV = Mock.Env { vars: {"METRO_ENV": "production"} } do
-      Assert.equal(Metro.Environment.current(), Ok(Production))
+      Assert.equal(Metro.Environment.current(), Ok(Metro.Environment.Production))
       Assert.equal(Metro.Environment.current().map { |environment| environment.label }, Ok("production"))
     end
   end
 
   it("is test under a spec, unless METRO_ENV says otherwise") do
     with ENV = Mock.Env { vars: {"KEX_TEST": "1"} } do
-      Assert.equal(Metro.Environment.current(), Ok(Test))
+      Assert.equal(Metro.Environment.current(), Ok(Metro.Environment.Test))
     end
     with ENV = Mock.Env { vars: {"KEX_TEST": "1", "METRO_ENV": "development"} } do
-      Assert.equal(Metro.Environment.current(), Ok(Development))
+      Assert.equal(Metro.Environment.current(), Ok(Metro.Environment.Development))
     end
   end
 

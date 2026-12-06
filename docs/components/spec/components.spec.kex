@@ -27,7 +27,7 @@ describe("ChannelForm") do
 
   it("tells its parent which channel it made") do
     let channel = App.Models.Conversation.Conversation { id: "c1", title: "design" }
-    let created = form.sent(Submitted).sent(Answered(Ok(Ok(channel))))
+    let created = form.sent(Submitted).sent(Answered(Ok(channel)))
     Assert.equal(created.emitted, [Opened("c1")])
   end
 end
