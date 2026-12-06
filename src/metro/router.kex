@@ -186,7 +186,7 @@ make Router do
     end
   end
 
-  foul start(host: String, port: Integer) -> Result<Void, NetError> do
+  foul start(host: String, port: Integer) -> Result<Void, Net.NetError> do
     Server.serve(Net.Socket.TCP.Endpoint.host(host, Net.Port.from(port).try), this.httpRouter)
   end
 

@@ -19,36 +19,38 @@ end
 
 let stamped = plug do |request| request.withHeader("X-Stamped", "yes") end
 
-let routes = Metro.Router.define do
-  pipeline(:marked, [stamped])
-  pipeline(:members, [admitted])
+foul routes -> Metro.Router.Router do
+  Metro.Router.define do
+    pipeline(:marked, [stamped])
+    pipeline(:members, [admitted])
 
-  get "/" do |request| request.html("<h1>home</h1>") end
-  get "/silent" do |request| request end
-  get "/broken" do |request|
-    let Just(reason) = request.param("missing")
-    request.plain(reason)
-  end
-
-  scope "/app", via: [:marked, :members] do
-    get "/me" do |request|
-      let Just(name) = request.assigned(:user)
-      request.plain("you are ${name}")
+    get "/" do |request| request.html("<h1>home</h1>") end
+    get "/silent" do |request| request end
+    get "/broken" do |request|
+      let Just(reason) = request.param("missing")
+      request.plain(reason)
     end
-    post "/go" do |request| request.redirect("/app/me") end
-    resources("/things", Things.resource)
-    get("/listed", ~Things.index)
 
-    scope "/deep", via: [:marked] do
-      get "/:first/and/:second" do |request| request.plain("${request.param("first").or("")}+${request.param("second").or("")}") end
+    scope "/app", via: [:marked, :members] do
+      get "/me" do |request|
+        let Just(name) = request.assigned(:user)
+        request.plain("you are ${name}")
+      end
+      post "/go" do |request| request.redirect("/app/me") end
+      resources("/things", Things.resource)
+      get("/listed", ~Things.index)
+
+      scope "/deep", via: [:marked] do
+        get "/:first/and/:second" do |request| request.plain("${request.param("first").or("")}+${request.param("second").or("")}") end
+      end
     end
-  end
 
-  scope "/nowhere", via: [:missing] do
-    get "/" do |request| request.plain("unreachable") end
-  end
+    scope "/nowhere", via: [:missing] do
+      get "/" do |request| request.plain("unreachable") end
+    end
 
-  static("spec")
+    static("spec")
+  end
 end
 
 foul answer(request: WebRequest) -> (Integer, String) do

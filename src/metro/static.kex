@@ -77,7 +77,7 @@ private do
 
   # An instant as HTTP writes one (RFC 9110 §5.6.7): +Sun, 06 Nov 1994
   # 08:49:37 GMT+. +FS.File.info+ reports modification times at UTC already.
-  let httpDate(moment: DateTime) -> String do
+  let httpDate(moment: DateTime.DateTime) -> String do
     let date = moment.date
     let time = moment.time
     let day = "${date.weekday.name.take(3)}, ${padded(date.day)}"

@@ -6,7 +6,7 @@ package "metro" do
 
   # Each request, and each event of a live page, runs inside
   # `Harmat.Database.cache`.
-  tey("harmat", git: "https://github.com/kexhq/harmat", tag: "v0.3.0")
+  tey("harmat", git: "https://github.com/kexhq/harmat", ref: "b1d9b3d414004009ccd42f1316ab6292a676986e")
 
   # Metro's generators, as a Tey plugin: `tey generate metro:app` from a
   # package that depends on Metro. Tey asks for approval of the plugin when
