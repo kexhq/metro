@@ -40,15 +40,22 @@ record Chat do
 end
 
 serving Chat do
+  on ::> Event
+
   # A new address for the tab; the back button gives `Opened` again.
-  foul slot on(Opened(id)) -> Void do
+  foul async slot on(Opened(id)) do
     Metro.navigate("/${@organization}/${id}")
-    return New { conversation: id, dialog: Nothing }
+    new.conversation = id
+    new.dialog = Nothing
   end
 
-  slot on(Asked(dialog)) -> Void = New { dialog: dialog }
+  async slot on(Asked(dialog)) do
+    new.dialog = dialog
+  end
 
-  slot on(Closed) -> Void = New { dialog: Nothing }
+  async slot on(Closed) do
+    new.dialog = Nothing
+  end
 
   # Somebody may only see an organization they are in, and a
   # conversation of it they may read.

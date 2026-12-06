@@ -19,20 +19,23 @@ record EmojiPicker do
 end
 
 serving EmojiPicker do
-  slot on(Searched(text)) -> Void = New { query: text, highlighted: 0 }
+  on ::> Event
 
-  slot on(Moved(by)) -> Void = New {
-    highlighted: (@highlighted + by).clamp(0, found.count - 1)
-  }
-
-  foul slot on(Chosen(glyph)) -> Void do
-    Metro.emit(@onPicked(glyph))
-    return new
+  async slot on(Searched(text)) do
+    new.query = text
+    new.highlighted = 0
   end
 
-  foul slot on(Dismissed) -> Void do
+  async slot on(Moved(by)) do
+    new.highlighted = (@highlighted + by).clamp(0, found.count - 1)
+  end
+
+  foul async slot on(Chosen(glyph)) do
+    Metro.emit(@onPicked(glyph))
+  end
+
+  foul async slot on(Dismissed) do
     Metro.emit(@onClosed)
-    return new
   end
 
   # The emoji whose name has what was typed, at most 48 of them.

@@ -16,7 +16,7 @@ type Event = Typed(String)
            | Took
            | Dismissed
            | Sent
-           | Answered(Result<Result<Message, String>, CallError>)
+           | Answered(Result<Message, SlotError<String>>)
            | Settled(Int)
 
 # Somebody, or a team, that can be mentioned.
@@ -48,55 +48,67 @@ end
 let SETTLES_AFTER = 800
 
 serving Composer do
-  slot mounted -> Void = New { body: @draft }
+  on ::> Event
 
-  foul slot on(Typed(text)) -> Void do
+  async slot mounted do
+    new.body = @draft
+  end
+
+  foul async slot on(Typed(text)) do
     Metro.later(SETTLES_AFTER, Settled(@edits + 1))
-    return New {
-      body: text,
-      suggestions: suggested(@mentionable, text),
-      highlighted: 0,
-      problem: "",
-      edits: @edits + 1
-    }
+    new.body = text
+    new.suggestions = suggested(@mentionable, text)
+    new.highlighted = 0
+    new.problem = ""
+    new.edits = @edits + 1
   end
 
-  slot on(Moved(by)) -> Void = New {
-    highlighted: (@highlighted + by).clamp(0, @suggestions.count - 1)
-  }
+  async slot on(Moved(by)) do
+    new.highlighted = (@highlighted + by).clamp(0, @suggestions.count - 1)
+  end
 
-  slot on(Took) -> Void do
+  async slot on(Took) do
     match @suggestions.at(@highlighted) do
-      Just(mention) => New { body: completed(@body, mention), suggestions: [] }
-      None => New { suggestions: [] }
+      Just(mention) => new.body = completed(@body, mention)
+      None => ()
     end
+    new.suggestions = []
   end
 
-  slot on(Dismissed) -> Void = New { suggestions: [] }
+  async slot on(Dismissed) do
+    new.suggestions = []
+  end
 
-  foul slot on(Settled(edit)) -> Void do
+  foul async slot on(Settled(edit)) do
     if edit == @edits
       Actions.current.keepDraft(@conversation, @body)
     end
-    return new
   end
 
-  foul slot on(Sent) -> Void do
+  foul async slot on(Sent) do
     match App.Rules.messageBody(@body) do
-      Error(problem) => return New { problem: problem }
+      Error(problem) => new.problem = problem
       Ok(text) => do
         Metro.ask({ Actions.current.send(@conversation, text) }, Answered)
-        return New { sending?: true }
+        new.sending? = true
       end
     end
   end
 
-  slot on(Answered(Ok(Ok(_)))) -> Void = New { body: "", sending?: false }
-  slot on(Answered(Ok(Error(problem)))) -> Void = New { problem: problem, sending?: false }
-  slot on(Answered(Error(_))) -> Void = New {
-    problem: "Not sent: Slick can't be reached. It's still here to send again.",
-    sending?: false
-  }
+  async slot on(Answered(Ok(_))) do
+    new.body = ""
+    new.sending? = false
+  end
+
+  async slot on(Answered(Error(SlotError.Refused(problem)))) do
+    new.problem = problem
+    new.sending? = false
+  end
+
+  async slot on(Answered(Error(SlotError.Failed(_)))) do
+    new.problem = "Not sent: Slick can't be reached. It's still here to send again."
+    new.sending? = false
+  end
 end
 
 # Who a word being typed after `@` could mean, best first.

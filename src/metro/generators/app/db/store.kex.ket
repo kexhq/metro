@@ -26,48 +26,39 @@ let ODBC = "db/odbc"
 serving Store do
   # Connects — once the migration history is known to be sound: one head,
   # and migrations that produce exactly the tables db/schema declares.
-  foul slot opened(dsn: String) -> Reply<Result<String, String>> do
-    match sound() do
-      Error(reason) => return { reply: Error(reason) }
-      Ok(head) => do
-        Harmat.Odbc.sideload(ODBC)
-        match Harmat.Odbc.connect(dsn) do
-          Error(reason) => return { reply: Error(reason) }
-          Ok(connection) => do
-            new.connection = connection
-            return { new, reply: Ok(head) }
-          end
-        end
-      end
-    end
+  foul slot opened(dsn: String) -> String or! String do
+    let head = sound().try
+    Harmat.Odbc.sideload(ODBC)
+    new.connection = Harmat.Odbc.connect(dsn).try
+    Ok(head)
   end
 
   # Runs the migrations this database has not run. Their names.
-  foul slot migrated -> Reply<Result<[String], String>> do
-    return { reply: Harmat.Migration.migrate(@connection, DB.Migrations.all) }
+  foul slot migrated -> [String] or! String do
+    Harmat.Migration.migrate(@connection, DB.Migrations.all)
   end
 
   # Undoes the newest `count` migrations. Their names, newest first.
-  foul slot rolledBack(count: Integer) -> Reply<Result<[String], String>> do
-    return { reply: Harmat.Migration.rollback(@connection, DB.Migrations.all, count) }
+  foul slot rolledBack(count: Integer) -> [String] or! String do
+    Harmat.Migration.rollback(@connection, DB.Migrations.all, count)
   end
 
-  foul slot ran(statement: Statement) -> Reply<Result<Integer, String>> do
-    return { reply: Harmat.Odbc.execute(@connection, statement) }
+  foul slot ran(statement: Statement) -> Integer or! String do
+    Harmat.Odbc.execute(@connection, statement)
   end
 
-  foul slot ranMany(statement: Statement) -> Reply<Result<Integer, String>> do
-    return { reply: Harmat.Odbc.executeMany(@connection, statement) }
+  foul slot ranMany(statement: Statement) -> Integer or! String do
+    Harmat.Odbc.executeMany(@connection, statement)
   end
 
-  foul slot asked(statement: Statement) -> Reply<Result<[[String]], String>> do
-    return { reply: Harmat.Odbc.query(@connection, statement) }
+  foul slot asked(statement: Statement) -> [[String]] or! String do
+    Harmat.Odbc.query(@connection, statement)
   end
 
   # Runs `work` as one transaction, here, on this process's connection:
   # nothing another process asks for is run until it is over.
-  foul slot transacted(work: Block<Result<Any, String>>) -> Reply<Result<Any, String>> do
-    return { reply: Harmat.Database.Direct { connection: @connection }.transaction(work) }
+  foul slot transacted(work: Block<Result<Any, String>>) -> Any or! String do
+    Harmat.Database.Direct { connection: @connection }.transaction(work)
   end
 end
 
@@ -75,11 +66,7 @@ end
 started : String -> Result<Server<Store>, String>
 foul started(dsn) do
   let store = Process.spawn(Store {})
-  match store.opened(dsn, within: 30_000) do
-    Ok(Ok(_)) => Ok(store)
-    Ok(Error(reason)) => Error(reason)
-    Error(reason) => Error("the store did not answer: ${reason}")
-  end
+  flat(store.opened(dsn, within: 30_000)).map { |_| store }
 end
 
 # The store as queries use it, from any process:
@@ -136,11 +123,13 @@ private do
     Harmat.Migration.head(DB.Migrations.all)
   end
 
-  # A slot call fails twice over — the process, then the database. One error.
-  let flat(answer: Result<Result<A, String>, CallError>) -> Result<A, String> do
+  # A slot's answer as a query's: the store's own refusal as it is, and a
+  # message that got no answer said so.
+  let flat(answer: A or! SlotError<String>) -> A or! String do
     match answer do
-      Ok(inner) => inner
-      Error(reason) => Error("the store did not answer: ${reason}")
+      Ok(value) => Ok(value)
+      Error(SlotError.Refused(reason)) => Error(reason)
+      Error(SlotError.Failed(reason)) => Error("the store did not answer: ${reason}")
     end
   end
 end
