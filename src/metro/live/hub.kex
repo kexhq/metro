@@ -32,7 +32,7 @@ serving Hub do
 
   # Tells every other tab of `tab`'s group to refresh, forgetting any that
   # have gone. Tabs of other groups hear nothing.
-  async slot changed(tab: String, group: String) do
+  foul async slot changed(tab: String, group: String) do
     new.tabs = @tabs.filter { |name, seat| name == tab || seat.group != group || seat.socket.send(Text(STALE)).ok? }
   end
 end
