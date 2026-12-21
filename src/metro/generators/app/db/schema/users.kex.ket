@@ -5,8 +5,7 @@ params: [app: String, title: String]
 # password.
 module DB.Schema.Users
 
-using Harmat.Table, as: Table
-let definition = Table.define :users do |t|
+let definition = Harmat.Table.define :users do |t|
   t.text(:id, primaryKey: true)
   t.text(:email)
   t.text(:password_hash)

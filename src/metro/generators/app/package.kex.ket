@@ -4,12 +4,12 @@ params: [app: String, title: String, harmat: String, harmatBranch: String, metro
 package "<%= app %>" do
   version("0.1.0")
   description("<%= title %>")
-  kex(">= 0.4.0-rc.1")
+  kex(">= 0.4.0-rc.6")
 
   # The application is laid out from its top: the entrypoint, and beside it
   # the folders its modules are in — App.* in app/, Config.* in config/,
   # DB.* in db/. A folder added later (lib/, say) is added here too.
-  entrypoint("main.kex")
+  target("<%= app %>", entrypoint: "main.kex", default: true)
   sources(["app", "config", "db"])
 
   command("server", run: "tey run server", description: "Migrate, then serve on http://localhost:4000")

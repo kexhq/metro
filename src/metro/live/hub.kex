@@ -6,7 +6,7 @@
 # "stale", and the browser answers by asking its handler for a fresh render.
 module Metro.Live.Hub
 
-using Net.HTTP.WebSocket, only: [Connection, Text]
+using Net.HTTP.WebSocket, only: [Connection, TextMessage]
 
 # A tab's socket, and the group it belongs to: tabs showing the same data.
 record Seat do
@@ -33,6 +33,6 @@ serving Hub do
   # Tells every other tab of `tab`'s group to refresh, forgetting any that
   # have gone. Tabs of other groups hear nothing.
   foul async slot changed(tab: String, group: String) do
-    new.tabs = @tabs.filter { |name, seat| name == tab || seat.group != group || seat.socket.send(Text(STALE)).ok? }
+    new.tabs = @tabs.filter { |name, seat| name == tab || seat.group != group || seat.socket.send(TextMessage(STALE)).ok? }
   end
 end

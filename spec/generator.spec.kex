@@ -29,6 +29,7 @@ describe("Metro.Generators.App") do
   it("fills the application's name in, and leaves a generated template's own tags alone") do
     Assert.equal(files.count, 39)
     Assert.truthy(written("package.kex").startsWith?("package \"chat_room\" do"))
+    Assert.truthy(written("package.kex").contains?("target(\"chat_room\", entrypoint: \"main.kex\", default: true)"))
     Assert.truthy(written("package.kex").contains?("command(\"db:create\", run: \"sh script/database.sh create\""))
     Assert.truthy(written("package.kex").contains?("command(\"db:drop\", run: \"sh script/database.sh drop\""))
     Assert.truthy(written("script/database.sh").contains?("create|drop"))
@@ -46,8 +47,8 @@ describe("Metro.Generators.App") do
     Assert.truthy(written("db/repositories/users.kex").contains?("Database.findBy(DB.Schema.Users.definition, {email: email})"))
     # Each table is a plain definition, gathered in db/schema.kex.
     Assert.truthy(written("db/schema.kex").contains?("DB.Schema.Users.definition"))
-    Assert.truthy(written("db/schema/users.kex").contains?("let definition = Table.define :users do |t|"))
-    Assert.truthy(written("db/schema/sessions.kex").contains?("let definition = Table.define :sessions do |t|"))
+    Assert.truthy(written("db/schema/users.kex").contains?("let definition = Harmat.Table.define :users do |t|"))
+    Assert.truthy(written("db/schema/sessions.kex").contains?("let definition = Harmat.Table.define :sessions do |t|"))
     # Nothing of the generator's own is left in what it writes.
     Assert.falsy(files.any? { |file| match file do (_, text) => text.contains?("<%= app %>") || text.contains?("<%= title %>") end })
   end
