@@ -15,7 +15,7 @@
 #                      "stale"    another tab changed shared data; ask again
 module Metro.Live.Socket
 
-using Net.HTTP.WebSocket, only: [Connection, Message, Text, BinaryMessage, CloseMessage]
+using Net.HTTP.WebSocket, only: [Connection, Message, TextMessage, BinaryMessage, CloseMessage]
 using Metro.Live.Hub, only: [Hub]
 
 # The first line of a message that carries markup.
@@ -84,7 +84,7 @@ foul attached(socket: Net.HTTP.WebSocket.Connection, hub: Server<Hub>, group: St
   Metro.Logger.started("live open")
   let opened = Harmat.Database.tally()
   let opening = Metro.Clock.microseconds()
-  socket.send(Text("${RENDER}\n${Harmat.Database.cache { render(current) }}"))
+  socket.send(TextMessage("${RENDER}\n${Harmat.Database.cache { render(current) }}"))
   let rendering = Metro.Clock.microseconds() - opening
   Metro.Logger.completed(Metro.Log.Summary {
     label: "live open",
@@ -94,7 +94,7 @@ foul attached(socket: Net.HTTP.WebSocket.Connection, hub: Server<Hub>, group: St
   })
   loop do
     match socket.receiveMessage do
-      Ok(Text(message)) => do
+      Ok(TextMessage(message)) => do
         let entries = decoded(message)
         let label = "live ${field(entries, "event")}"
         Metro.Logger.started(label)
@@ -103,7 +103,7 @@ foul attached(socket: Net.HTTP.WebSocket.Connection, hub: Server<Hub>, group: St
         let (following, changed?, stepping) = Harmat.Database.cache do
           let (stepped, changed?) = step(current, entries)
           let stepping = Metro.Clock.microseconds() - began
-          socket.send(Text("${RENDER}\n${render(stepped)}"))
+          socket.send(TextMessage("${RENDER}\n${render(stepped)}"))
           (stepped, changed?, stepping)
         end
         let micros = Metro.Clock.microseconds() - began
