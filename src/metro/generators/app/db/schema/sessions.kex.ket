@@ -5,8 +5,7 @@ params: [app: String, title: String]
 # of the token in the browser's cookie; `expires_at` is seconds since 1970.
 module DB.Schema.Sessions
 
-using Harmat.Table, as: Table
-let definition = Table.define :sessions do |t|
+let definition = Harmat.Table.define :sessions do |t|
   t.text(:token_digest, primaryKey: true)
   t.text(:user_id)
   t.bigint(:expires_at)

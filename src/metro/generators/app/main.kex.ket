@@ -47,7 +47,10 @@ foul served(store: Server<DB.Store.Store>) -> Void do
   # where the store becomes the database every query reaches.
   with Harmat.Connection = DB.Store.StoreConnection { store: store } do
     let site = Config.Routes.routes(Process.spawn(Metro.Live.Hub.Hub {}))
-    site.start(bindHost, port).try
+    match site.start(bindHost, port) do
+      Ok(_) => ()
+      Error(reason) => failed("cannot serve on ${bindHost}:${port}: ${reason}")
+    end
   end
 end
 

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "workspace": {"members": {"metro": "."}, "manifest_fingerprint": "52fbde60db043d15cdc21eb626eb9950c81bb0c43db528cd766b86d1a26cd3b5"},
-  "toolchain": {"kex": "0.4.0", "kex_requirement": ">= 0.4.0-rc.2", "otp": 29, "otp_requirement": ""},
+  "workspace": {"members": {"metro": "."}, "manifest_fingerprint": "e323963c40f27a83e3258571e99f80b253816a21c842b1306f511e0f1d896b55"},
+  "toolchain": {"kex": "0.4.0", "kex_requirement": ">= 0.4.0-rc.6", "otp": 29, "otp_requirement": ""},
   "packages": {
     "harmat": {"version": "0.3.0", "source": "git", "git": "https://github.com/kexhq/harmat", "resolved": "b1d9b3d414004009ccd42f1316ab6292a676986e", "commit": "b1d9b3d414004009ccd42f1316ab6292a676986e", "subdir": ".", "path": "", "sha256": "1bc3b7b3a0a0140a00547026c425527f1bb7e3ce5f6cb3e24b9bf1d8fe0d1cb3", "groups": [], "dependencies": [], "plugins": {"harmat": "e814519349d9bc6158e6dea50d58aa87d068450254e48daca770411ef2de9949"}, "workspace": false},
     "metro": {"version": "0.1.0", "source": "workspace", "git": "", "resolved": "", "commit": "", "subdir": "", "path": ".", "sha256": "", "groups": [], "dependencies": ["harmat"], "plugins": {"metro": "24dec164236925c6876de7909ea1933fcb7f57a699e725b6eb894bbfe90c51b8"}, "workspace": true}

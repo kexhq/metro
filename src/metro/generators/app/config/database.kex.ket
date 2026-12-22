@@ -15,8 +15,6 @@ params: [app: String, title: String]
 # SQLite ODBC driver when it is not where Homebrew puts it.
 module Config.Database
 
-using Metro.Environment, only: [Development, Test, Production]
-
 let SQLITE_DRIVER = "/opt/homebrew/lib/libsqlite3odbc.dylib"
 
 # The connection string, or why there is none.
@@ -25,9 +23,9 @@ foul dsn do
   match (ENV.get("DATABASE_DSN"), Metro.Environment.current()) do
     (Just(configured), _) => Ok(configured)
     (None, Error(reason)) => Error(reason)
-    (None, Ok(Production)) => Error("production needs DATABASE_DSN, an ODBC connection string such as Driver={PostgreSQL Unicode};Server=localhost;Port=5432;Database=<%= app %>;Uid=<%= app %>;Pwd=secret")
-    (None, Ok(Development)) => Ok(sqlite("db/development.sqlite3"))
-    (None, Ok(Test)) => Ok(sqlite("db/test.sqlite3"))
+    (None, Ok(Metro.Environment.Production)) => Error("production needs DATABASE_DSN, an ODBC connection string such as Driver={PostgreSQL Unicode};Server=localhost;Port=5432;Database=<%= app %>;Uid=<%= app %>;Pwd=secret")
+    (None, Ok(Metro.Environment.Development)) => Ok(sqlite("db/development.sqlite3"))
+    (None, Ok(Metro.Environment.Test)) => Ok(sqlite("db/test.sqlite3"))
   end
 end
 

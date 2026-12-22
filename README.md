@@ -24,7 +24,7 @@ and Metro does not depend on it.
 | `Metro.Assets`, `Metro.Static` | stylesheets addressed by their contents; files of `public/` |
 | `Metro.Decimal` | decimals as scaled integers |
 
-It needs Kex 0.4.0-rc.1 or newer.
+It needs Kex 0.4.0-rc.6 or newer.
 
 ## Routing
 
