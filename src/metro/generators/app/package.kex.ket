@@ -4,7 +4,7 @@ params: [app: String, title: String, harmat: String, harmatBranch: String, metro
 package "<%= app %>" do
   version("0.1.0")
   description("<%= title %>")
-  kex(">= 0.4.0-rc.6")
+  kex(">= 0.4.0")
 
   # The application is laid out from its top: the entrypoint, and beside it
   # the folders its modules are in — App.* in app/, Config.* in config/,

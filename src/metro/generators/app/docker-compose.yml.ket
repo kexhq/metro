@@ -34,7 +34,7 @@ services:
     build:
       context: .
       args:
-        KEX_IMAGE: ${KEX_IMAGE:-ghcr.io/kexhq/kex:rc}
+        KEX_IMAGE: ${KEX_IMAGE:-ghcr.io/kexhq/kex:latest}
       secrets:
         - github_token
     depends_on:
