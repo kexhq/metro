@@ -157,8 +157,7 @@ tey new-app ../chat
 
 `tey console` opens the application in Kex's REPL, as `bin/rails console`
 does: its modules and its dependencies' are in reach, and a query reaches
-the database this environment uses. It starts in seconds, since nothing is
-compiled before the REPL is.
+the database this environment uses.
 
 ```
 $ tey console
@@ -166,23 +165,21 @@ kex(beam)> DB.Repositories.Users.headcount
 => Ok(0) : Result<Integer, String>
 ```
 
-The command runs `bin/console`, which the generator writes. It asks Tey
-for the application's source roots (standing in for Kex while `tey run`
-names them), then starts `kex` with them and the lines to boot with, each
-entered as if typed before the first prompt; `/with` keeps a capability
-installed for the whole session:
+`tey console` is Tey's own command. It builds the application, then enters the
+lines of `config/console.init` as if typed before the first prompt; `package.kex`
+names that file. `/with` keeps a capability installed for the whole session:
 
-```sh
-exec "$kex" "$@" \
-  -e '/with Harmat.Connection = DB.Store.StoreConnection { store: DB.Store.started(Config.Database.dsn.try).try }'
+```
+/with Harmat.Connection = DB.Store.StoreConnection { store: DB.Store.started(Config.Database.dsn.try).try }
 ```
 
-An application that logs its queries adds its logger the same way, before
-the connection: `-e '/with Harmat.Logger = Config.Logging.queries()'`.
+An application that logs its queries adds its logger the same way, before the
+connection: `/with Harmat.Logger = Config.Logging.queries()`.
 
-Completion, history and line editing need a Tey whose commands are run on
-the terminal rather than through a pipe (Kex after `e4beb8c`); `bin/console`
-has them with any Tey.
+The file's last line loads the modules in `app/models`. Kex 0.4.1 and older do
+not know a record until its module is loaded, and a query for one answered `not a
+record type` (kexhq/kex#1696). Without it, the generated `spec/console.spec.kex`
+fails on those versions.
 
 ## Live pages
 

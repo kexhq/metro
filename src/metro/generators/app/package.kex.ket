@@ -11,6 +11,9 @@ package "<%= app %>" do
   # DB.* in db/. A folder added later (lib/, say) is added here too.
   target("<%= app %>", entrypoint: "main.kex", default: true)
   sources(["app", "config", "db"])
+  # `tey console` enters these first: queries answered by this environment's
+  # database.
+  console(init: "config/console.init")
 
   command("server", run: "tey run server", description: "Migrate, then serve on http://localhost:4000")
   command("db:migrate", run: "tey run migrate", description: "Run the migrations this database has not run")
@@ -18,7 +21,6 @@ package "<%= app %>" do
   command("db:create", run: "sh script/database.sh create", description: "Create this environment's SQLite database file")
   command("db:drop", run: "sh script/database.sh drop", description: "Drop this environment's SQLite database file")
   command("odbc", run: "sh script/setup-odbc.sh db/odbc", description: "Build Erlang's ODBC port program into db/odbc, once")
-  command("console", run: "sh bin/console", description: "The application in Kex's REPL, on this database")
 
   tey("harmat", git: "<%= harmat %>", branch: "<%= harmatBranch %>")
   tey("metro", git: "<%= metro %>", branch: "<%= metroBranch %>")

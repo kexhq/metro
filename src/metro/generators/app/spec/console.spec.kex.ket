@@ -1,0 +1,29 @@
+---
+params: [app: String, title: String]
+---
+using App.Models.User, only: [User]
+
+# `tey console`, on a database of its own: what config/console.init installs
+# answers the first query, with records.
+describe("tey console") do
+  it("reads a user as its first query") do
+    let scratch = FS.Directory.createTemporary("<%= app %>-console").or("")
+    assert(scratch != "", "test database directory should be created")
+    let dsn = Config.Database.sqlite(FS.Path.join(scratch, "console.sqlite3"))
+    let store = DB.Store.started(dsn).try
+    DB.Store.migrate(store).try
+    with Harmat.Connection = DB.Store.StoreConnection { store: store } do
+      DB.Repositories.Users.enroll(User { id: "u1", email: "ada@example.com" }, "unused").try
+    end
+
+    let lines = FS.Path.join(scratch, "lines")
+    FS.File.write(lines, "DB.Repositories.Users.member(\"u1\")\n")
+    let ran = System.run("sh", ["-c", `DATABASE_DSN="$1" tey console < "$2" 2>&1`, "console", dsn, lines], 90.second)
+    FS.Directory.deleteAll(scratch)
+    let shown = match ran do
+      Ok(result) => result.stdout
+      Error(why) => why
+    end
+    assert(shown.contains?(`=> Ok(Just(App.Models.User.User { id: "u1", email: "ada@example.com" }))`), shown)
+  end
+end

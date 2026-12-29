@@ -1,0 +1,10 @@
+---
+params: [app: String, title: String]
+---
+/with Harmat.Connection = DB.Store.StoreConnection { store: DB.Store.started(Config.Database.dsn.try).try }
+# Works around a bug in Kex 0.4.1 and older (kexhq/kex#1696): a query for a
+# record, such as `all(as: User)`, answers "not a record type" until
+# the module that declares the record is loaded. This loads every module in
+# app/models; a file's name, capitalized, has to be its module's. Remove it
+# once package.kex requires a Kex with the fix.
+FS.Directory.list("app/models").or([]).map { |file| BEAM.code.ensure_loaded(BEAM.erlang.binary_to_atom("Kex.App.Models." + file.replace(".kex", "").capitalize)) }.count
