@@ -1,0 +1,5 @@
+---
+params: [app: String, title: String]
+---
+/with Harmat.Connection = DB.Store.StoreConnection { store: DB.Store.started(Config.Database.dsn.try).try }
+FS.Directory.list("app/models").or([]).map { |file| BEAM.code.ensure_loaded(BEAM.erlang.binary_to_atom("Kex.App.Models." + file.replace(".kex", "").capitalize)) }.count
