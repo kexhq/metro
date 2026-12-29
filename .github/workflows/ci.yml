@@ -1,0 +1,65 @@
+# Whether Metro's specs pass, and whether an application it generates installs
+# and passes its own, `tey console` included (script/check-app.sh).
+#
+# Set on the repository (Settings → Secrets and variables → Actions):
+#
+#   KEX_IMAGE   variable, optional: the Kex toolchain image, when it is not
+#               ghcr.io/kexhq/kex:latest
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Specs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ${{ vars.KEX_IMAGE || 'ghcr.io/kexhq/kex:latest' }}
+    steps:
+      - name: Install git
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: tey install --approve-plugins
+
+      - name: Specs
+        run: tey test
+
+  app:
+    name: A generated application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ${{ vars.KEX_IMAGE || 'ghcr.io/kexhq/kex:latest' }}
+    env:
+      # The SQLite ODBC driver by the name Debian registers it under.
+      SQLITE_DRIVER: SQLite3
+    steps:
+      - name: Install git and the SQLite ODBC driver
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates unixodbc libsqliteodbc
+
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: tey install --approve-plugins
+
+      - name: Generate an application and run its specs
+        run: sh script/check-app.sh

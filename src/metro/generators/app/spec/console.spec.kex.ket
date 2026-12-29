@@ -16,9 +16,12 @@ describe("tey console") do
       DB.Repositories.Users.enroll(User { id: "u1", email: "ada@example.com" }, "unused").try
     end
 
+    # The query follows config/console.init in a file: on Linux with Erlang 27, a
+    # console given it as its input did not see it.
     let lines = FS.Path.join(scratch, "lines")
-    FS.File.write(lines, "DB.Repositories.Users.member(\"u1\")\n")
-    let ran = System.run("sh", ["-c", `DATABASE_DSN="$1" tey console < "$2" 2>&1`, "console", dsn, lines], 90.second)
+    let boot = FS.File.read("config/console.init").or("")
+    FS.File.write(lines, "${boot}\nDB.Repositories.Users.member(\"u1\")\n")
+    let ran = System.run("sh", ["-c", `DATABASE_DSN="$1" tey console --init "$2" 2>&1 < /dev/null`, "console", dsn, lines], 90.second)
     FS.Directory.deleteAll(scratch)
     let shown = match ran do
       Ok(result) => result.stdout
