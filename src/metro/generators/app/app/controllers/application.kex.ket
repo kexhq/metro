@@ -4,13 +4,15 @@ params: [app: String, title: String]
 # What every controller shares: who is asking, what the application runs on,
 # and the plugs that decide who gets as far as an action.
 #
-# The hub is put on every request by the router's first pipeline
-# (config/routes.kex); `hubFor` reads it back, with its type. The database
+# The hub and the count of wrong passwords are put on every request by the
+# router's first pipeline (config/routes.kex); `hubFor` and `attemptsFor`
+# read them back, with their types. The database
 # is not on the request: queries reach it on their own, through
 # `Harmat.Connection`.
 module App.Controllers.Application
 
 using App.Models.User, only: [User]
+using Metro.Auth.Attempts, only: [Attempts]
 using Metro.Live.Hub, only: [Hub]
 using Metro.WebRequest, only: [Plug, WebRequest, plug]
 
@@ -20,6 +22,12 @@ let COOKIE = "<%= app %>_session"
 # The hub this request was given.
 foul hubFor(request: WebRequest) -> Server<Hub> do
   let Just(found) = request.assigned(:hub)
+  return found
+end
+
+# The count of wrong passwords.
+foul attemptsFor(request: WebRequest) -> Server<Attempts> do
+  let Just(found) = request.assigned(:attempts)
   return found
 end
 

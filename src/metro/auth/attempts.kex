@@ -1,0 +1,102 @@
+# How often a password may be tried. A few wrong ones cost nothing; after
+# them each has to wait longer than the one before, up to a minute. Nothing
+# is locked: an account opens to its password as soon as the wait is over.
+#
+#   let attempts = Process.spawn(Metro.Auth.Attempts.Attempts {})
+#   let key = Metro.Auth.Attempts.key(email, stored, request.cookie("app_browser"))
+#   match Metro.Auth.Attempts.limited(attempts, key) { signIn(email, password) } do
+#     Ok(Ok(token))       => …
+#     Ok(Error(problems)) => …                                  # 422
+#     Error(wait)         => Metro.Auth.Attempts.refusal(wait)  # 429
+#   end
+#
+# The count lives in a `serving` process, one for the application, and a
+# restart starts it over. It is kept for each account: one password tried
+# against many accounts is not slowed down.
+module Metro.Auth.Attempts
+
+# The wrong passwords in a row against one thing.
+record Streak do
+  count : Integer = 0
+  last : Integer = 0
+  # When the next one may be tried, in seconds since 1970.
+  opensAt : Integer = 0
+end
+
+record Attempts do
+  streaks : {String: Streak} = {}
+end
+
+# How many may be wrong before the next has to wait.
+let FREE = 5
+
+# The longest wait, in seconds.
+let LONGEST = 60
+
+# After how many seconds without one the wrong ones are forgotten.
+let FORGOTTEN = 900
+
+serving Attempts do
+  # Asks to try a password against `key` at `now`: 0 when it may be tried, or
+  # the seconds to wait. One that may is counted as wrong right here, until
+  # `succeeded` says otherwise, so that many at once are not all let through.
+  slot begin(key: String, now: Integer) -> Integer do
+    let recent = @streaks.filter { |_, streak| now - streak.last < FORGOTTEN }
+    let streak = recent.get(key).or(Streak {})
+    if streak.opensAt > now
+      new.streaks = recent
+      streak.opensAt - now
+    else
+      let count = streak.count + 1
+      new.streaks = recent.put(key, Streak { count: count, last: now, opensAt: now + pause(count) })
+      0
+    end
+  end
+
+  # Forgets the wrong ones: the password was right.
+  async slot succeeded(key: String) do
+    new.streaks = @streaks.delete(key)
+  end
+end
+
+# Does what takes a password, unless it is too soon: what `work` answered, or
+# the seconds to wait. An `Error` from `work` counts as a wrong password.
+foul limited(attempts: Server<Attempts>, key: String, work: Block<A or! E>) -> (A or! E) or! Integer do
+  let wait = attempts.begin(key, Metro.Clock.seconds).or(1)
+  return Error(wait) if wait > 0
+
+  let outcome = work()
+  if outcome.ok?
+    attempts.succeeded(key)
+  end
+  Ok(outcome)
+end
+
+# What wrong passwords for an account are counted under: the account's
+# `name`, or the browser when its owner has signed in on it before
+# (`Metro.Auth.Browser`), so that somebody guessing elsewhere does not make
+# them wait. `stored` is the account's password line. Count a name nobody
+# has as well, with `None`: a wait then tells nobody which exist.
+let key(name: String, stored: String?, browser: String?) -> String do
+  match (stored, browser) do
+    (Just(line), Just(given)) when Metro.Auth.Browser.known?(given, line) => "browser ${given}"
+    _                                                                     => "account ${Metro.Auth.Token.digest(name)}"
+  end
+end
+
+# What to tell somebody who has to wait.
+let refusal(wait: Integer) -> String do
+  let pause = wait == 1 then "a second" else "${wait} seconds"
+  "Too many attempts. Try again in ${pause}."
+end
+
+# How long to wait after so many wrong ones.
+let pause(count: Integer) -> Integer do
+  return 0 if count < FREE
+
+  PAUSES.at(count - FREE).or(LONGEST)
+end
+
+private do
+  let PAUSES = [2, 4, 8, 16, 32]
+end

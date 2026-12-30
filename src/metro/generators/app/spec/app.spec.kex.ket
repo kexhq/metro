@@ -47,6 +47,30 @@ describe("<%= title %>") do
     end
   end
 
+  it("makes somebody guessing a password wait, and not the browser its owner is known on") do
+    let store = Config.Database.openAt(Config.Database.sqlite(":memory:")).try
+    store.migrate.try
+    with Harmat.Connection = store do
+      let site = Config.Routes.routes
+      let post = do |address: String, cookie: String, password: String|
+        let headers = [("Host", "app.test"), ("Origin", "http://app.test"), ("Cookie", cookie)]
+        site.call(Metro.WebRequest.build("POST", address, headers, "email=ada%40example.com&password=${password}"))
+      end
+      let registered = post("/register", "", "correct+horse+battery")
+      let known = registered.outgoing.getAll("Set-Cookie")
+        .find { |line| line.startsWith?("<%= app %>_browser=") }
+        .or("")
+        .split(";")
+        .first
+        .or("")
+      (1..Metro.Auth.Attempts.FREE).each do |_|
+        Assert.equal(post("/signin", "", "a+wrong+guess").code, 422)
+      end
+      Assert.equal(post("/signin", "", "correct+horse+battery").code, 429)
+      Assert.equal(post("/signin", known, "correct+horse+battery").code, 303)
+    end
+  end
+
   it("renders the home page and steps it") do
     let user = User { id: "u1", email: "ada@example.com" }
     Assert.truthy(App.Live.Home.markup(user, Tab {}).contains?("ada@example.com"))
