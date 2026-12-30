@@ -34,6 +34,7 @@ Next:
 The database is reached through ODBC. Install it once on each machine:
   macOS    brew install unixodbc sqliteodbc
   Debian   apt install unixodbc-dev libsqliteodbc gcc curl
+           export SQLITE_DRIVER=SQLite3
 Erlang from Homebrew comes without its own part of ODBC: tey server builds that
 into db/odbc the first time, and tey odbc does the same by hand.
 

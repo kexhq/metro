@@ -185,7 +185,7 @@ the database this environment uses.
 
 ```
 $ tey console
-kex(beam)> DB.Repositories.Users.headcount
+kex(beam)> DB.Repositories.Users.count
 => Ok(0) : Result<Integer, String>
 ```
 
