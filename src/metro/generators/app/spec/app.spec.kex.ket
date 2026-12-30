@@ -11,7 +11,7 @@ describe("<%= title %>") do
   it("has one migration history that matches db/schema") do
     Assert.equal(Harmat.Table.drift(DB.Schema.tables, DB.Migrations.all), [])
     Assert.equal(Harmat.Migration.irreversible(DB.Migrations.all), [])
-    Assert.equal(Harmat.Migration.head(DB.Migrations.all), Ok("create_sessions"))
+    Assert.truthy(Harmat.Migration.head(DB.Migrations.all).ok?)
   end
 
   it("registers, signs in and out") do

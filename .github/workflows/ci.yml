@@ -53,6 +53,8 @@ jobs:
       # The browser spec too, in Debian's Chromium.
       CHROME_PATH: /usr/bin/chromium
       CHECK_BROWSER: "1"
+      # Tey has no sandbox for plugins on Linux.
+      TEY_GENERATE_FLAGS: --unconfined
     steps:
       - name: Install git, curl, the SQLite ODBC driver and Chromium
         run: |
