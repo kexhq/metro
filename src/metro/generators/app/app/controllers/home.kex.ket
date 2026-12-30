@@ -4,19 +4,17 @@ params: [app: String, title: String]
 # The home page, and the socket that keeps it current.
 module App.Controllers.Home
 
+using App.Controllers.Application, only: [hubFor, page, userFor]
 using Metro.WebRequest, only: [WebRequest]
-using App.Controllers.Application, only: [hubFor, userFor, page]
 
-show : WebRequest -> WebRequest
-foul show(request) do
+foul show(request: WebRequest) -> WebRequest do
   let user = userFor(request)
   return page(request, 200, App.Views.Home.page(user.email, App.Live.Home.markup(user, App.Live.Tab.Tab {})))
 end
 
 # A tab's socket: events in, markup out, until it closes. A person's tabs
 # are one group: what one changes, the others are told of.
-connect : WebRequest -> Net.HTTP.WebSocket.Connection -> Void
-foul connect(request, socket) do
+foul connect(request: WebRequest, socket: Net.HTTP.WebSocket.Connection) -> Void do
   let user = userFor(request)
   Metro.Live.Socket.attached(
     socket, hubFor(request), user.id, App.Live.Tab.Tab {},

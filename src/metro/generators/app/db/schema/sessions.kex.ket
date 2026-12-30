@@ -13,6 +13,6 @@ let definition = Harmat.Table.define :sessions do |t|
 end
 
 let tokenDigest = definition.textColumn(:token_digest)
-let userId = definition.textColumn(:user_id)
-let expiresAt = definition.wholeColumn(:expires_at)
-let createdAt = definition.textColumn(:created_at)
+let userId      = definition.textColumn(:user_id)
+let expiresAt   = definition.wholeColumn(:expires_at)
+let createdAt   = definition.textColumn(:created_at)

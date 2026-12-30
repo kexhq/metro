@@ -19,7 +19,7 @@ describe("<%= title %>") do
     let store = Config.Database.openAt(Config.Database.sqlite(":memory:")).try
     store.migrate.try
     with Harmat.Connection = store do
-      let site = Config.Routes.routes()
+      let site = Config.Routes.routes
       Assert.truthy(site.table.count > 0)
       # Over HTTP: nobody signed in is sent to sign in, and can.
       Assert.equal(site.call(Metro.WebRequest.build("GET", "/")).outgoing.get("Location"), Just("/signin"))
@@ -41,8 +41,8 @@ describe("<%= title %>") do
       Assert.equal(App.Services.Authentication.findUser(Just(again)), None)
       Assert.truthy(App.Services.Authentication.findUser(Just(token)).set?)
 
-      let old = Metro.Auth.Token.fresh()
-      DB.Repositories.Sessions.create(Metro.Auth.Token.digest(old), ada.id, Metro.Clock.seconds() - 1).try
+      let old = Metro.Auth.Token.fresh
+      DB.Repositories.Sessions.create(Metro.Auth.Token.digest(old), ada.id, Metro.Clock.seconds - 1).try
       Assert.equal(App.Services.Authentication.findUser(Just(old)), None)
     end
   end

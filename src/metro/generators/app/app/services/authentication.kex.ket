@@ -19,25 +19,25 @@ let LIFETIME = 2592000
 let REFUSED = "That email and password do not match an account."
 
 # Creates an account and signs it in. The session token, or what was wrong.
-foul register(email: String, password: String) -> Result<String, [String]> do
+foul register(email: String, password: String) -> String or! [String] do
   let problems = App.Forms.Credentials.problems(email, password)
   return Error(problems) if !problems.empty?
 
   let user = User { id: Metro.Id.generate(prefix: "u"), email: App.Forms.Credentials.normalized(email) }
   match Users.findWithPassword(user.email) do
     Ok(Just(_)) => return Error(["An account with that email already exists. Sign in instead."])
-    Ok(None) => ()
+    Ok(None) => Void
     Error(reason) => return fail("register", reason)
   end
   match Users.create(user, Metro.Auth.Password.hashed(password)) do
-    Ok(_) => return createSession(user)
+    Ok(_)         => return createSession(user)
     Error(reason) => return fail("register", reason)
   end
 end
 
 # Signs in. The session token, or `REFUSED`: the same words, after about the
 # same time, whether the email is unknown or the password wrong.
-foul signIn(email: String, password: String) -> Result<String, [String]> do
+foul signIn(email: String, password: String) -> String or! [String] do
   match Users.findWithPassword(App.Forms.Credentials.normalized(email)) do
     Ok(Just((user, stored))) => do
       return Error([REFUSED]) if !Metro.Auth.Password.matches?(password, stored)
@@ -66,34 +66,40 @@ end
 
 # Ends a session. The token stops working at once, wherever else it was copied.
 signOut : String? -> Void
-foul signOut(None) = ()
+foul signOut(None) = Void
 foul signOut(Just(token)) do
-  Sessions.delete(Metro.Auth.Token.digest(token))
-  return ()
+  if let Error(reason) = Sessions.delete(Metro.Auth.Token.digest(token))
+    IO.printError("sign out: ${reason}")
+  end
 end
 
 private do
-  foul findSessionUser(digest: String) -> Result<User?, String> do
-    match Sessions.findUserId(digest, Metro.Clock.seconds()).try do
+  foul findSessionUser(digest: String) -> User? or! String do
+    match Sessions.findUserId(digest, Metro.Clock.seconds).try do
       Just(id) => return Users.find(id)
-      None => return Ok(None)
+      None     => return Ok(None)
     end
   end
 
   # Signs a user in: a new token, once its digest is stored.
-  foul createSession(user: User) -> Result<String, [String]> do
-    let token = Metro.Auth.Token.fresh()
-    let now = Metro.Clock.seconds()
-    Sessions.deleteExpired(now)
-    match Sessions.create(Metro.Auth.Token.digest(token), user.id, now + LIFETIME) do
-      Ok(_) => return Ok(token)
+  foul createSession(user: User) -> String or! [String] do
+    let token = Metro.Auth.Token.fresh
+    match storeSession(Metro.Auth.Token.digest(token), user.id) do
+      Ok(_)         => return Ok(token)
       Error(reason) => return fail("sign in", reason)
     end
   end
 
+  # Stores a session, and clears out the ones that have ended.
+  foul storeSession(digest: String, userId: String) -> Integer or! String do
+    let now = Metro.Clock.seconds
+    Sessions.deleteExpired(now).try
+    return Sessions.create(digest, userId, now + LIFETIME)
+  end
+
   # The database failed. Why goes to the server's log and not to the browser,
   # since it can name tables and columns.
-  foul fail(doing: String, reason: String) -> Result<String, [String]> do
+  foul fail(doing: String, reason: String) -> String or! [String] do
     IO.printError("${doing}: ${reason}")
     return Error(["Something went wrong on our side. Please try again."])
   end

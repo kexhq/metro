@@ -1,6 +1,6 @@
 describe("Metro.Storage") do
   it("keeps an upload under a new key, and sends it safely") do
-    with Metro.Storage = Metro.Storage.inMemory() do
+    with Metro.Storage = Metro.Storage.inMemory do
       let incoming = Metro.Wire.build(
         "POST",
         "/uploads",

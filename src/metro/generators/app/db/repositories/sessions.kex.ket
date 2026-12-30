@@ -7,36 +7,31 @@ module DB.Repositories.Sessions
 using Harmat.Database, as: Database
 
 # Stores a session, good until `expiresAt` (seconds since 1970).
-foul create(tokenDigest: String, userId: String, expiresAt: Integer) -> Result<Integer, String> do
+foul create(tokenDigest: String, userId: String, expiresAt: Integer) -> Integer or! String do
   return Database.insert(DB.Schema.Sessions.definition)
     .values({
       token_digest: tokenDigest,
       user_id: userId,
       expires_at: expiresAt,
-      created_at: "${DateTime.utcNow()}"
+      created_at: "${DateTime.utcNow}"
     })
     .run
 end
 
 # The id of the user a session belongs to, if it is still good at `now`.
-foul findUserId(tokenDigest: String, now: Integer) -> Result<String?, String> do
+foul findUserId(tokenDigest: String, now: Integer) -> String? or! String do
   return Database.select([:user_id])
     .from(DB.Schema.Sessions.definition)
-    .by({token_digest: tokenDigest})
+    .by({ token_digest: tokenDigest })
     .where(DB.Schema.Sessions.expiresAt > now)
     .first
     .map { |row| row.into { |found| found.get("user_id") } }
 end
 
-foul delete(tokenDigest: String) -> Result<Integer, String> do
-  return Database.delete(DB.Schema.Sessions.definition)
-    .by({token_digest: tokenDigest})
-    .run
-end
+# Deletes one session. How many there were: one or none.
+foul delete(tokenDigest: String) -> Integer or! String
+  = Database.delete(DB.Schema.Sessions.definition).by({ token_digest: tokenDigest }).run
 
 # Deletes the sessions that ended before `now`. How many there were.
-foul deleteExpired(now: Integer) -> Result<Integer, String> do
-  return Database.delete(DB.Schema.Sessions.definition)
-    .where(DB.Schema.Sessions.expiresAt <= now)
-    .run
-end
+foul deleteExpired(now: Integer) -> Integer or! String
+  = Database.delete(DB.Schema.Sessions.definition).where(DB.Schema.Sessions.expiresAt <= now).run

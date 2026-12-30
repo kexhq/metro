@@ -11,14 +11,14 @@ params: [app: String, title: String]
 # config/database.kex which database it uses.
 main(args) do
   # In development each request and query is printed, with what came of it.
-  let shown? = Metro.Environment.development?()
-  match Config.Database.open() do
+  let shown? = Metro.Environment.development?
+  match Config.Database.open do
     Error(reason) => Metro.Application.stop(reason)
     Ok(store) => do
       with Harmat.Connection = store do
         with Harmat.Logger = Harmat.Log.Console { shown?: shown? } do
           with Metro.Logger = Metro.Log.Console { shown?: shown? } do
-            Metro.Application.run("<%= title %>", args, store) { Config.Routes.routes() }
+            Metro.Application.run("<%= title %>", args, store) { Config.Routes.routes }
           end
         end
       end

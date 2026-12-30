@@ -12,7 +12,7 @@ let definition = Harmat.Table.define :users do |t|
   t.text(:created_at)
 end
 
-let id = definition.textColumn(:id)
-let email = definition.textColumn(:email)
+let id           = definition.textColumn(:id)
+let email        = definition.textColumn(:email)
 let passwordHash = definition.textColumn(:password_hash)
-let createdAt = definition.textColumn(:created_at)
+let createdAt    = definition.textColumn(:created_at)

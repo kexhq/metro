@@ -10,13 +10,12 @@ foul withServer(work: String -> Any) -> Void do
   let Ok(store) = Config.Database.openAt(Config.Database.sqlite(":memory:"))
   let Ok(_) = store.migrate
   with Harmat.Connection = store do
-    let site = Config.Routes.routes()
+    let site = Config.Routes.routes
     let Ok(anyPort) = Net.Port.from(0)
     let Ok(server) = Net.HTTP.Server.start(Net.Socket.TCP.Endpoint.loopback(anyPort), site.httpRouter)
     work("http://127.0.0.1:${Net.HTTP.Server.localAddress(server).port.value}")
-    Net.HTTP.Server.stop(server)
+    let Ok(_) = Net.HTTP.Server.stop(server)
   end
-  ()
 end
 
 describe("<%= title %> in a browser") do

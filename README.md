@@ -87,7 +87,7 @@ serving them:
 
 ```kex
 with Harmat.Connection = store do
-  Metro.Application.run("Chat", args, store) { Config.Routes.routes() }
+  Metro.Application.run("Chat", args, store) { Config.Routes.routes }
 end
 ```
 
@@ -98,7 +98,7 @@ outside the `with` fail with "no database connected".
 ## Where the application is running
 
 ```kex
-match Metro.Environment.current() do
+match Metro.Environment.current do
   Ok(Production) => …
   Ok(environment) => IO.printLine("running in ${environment.label}")
   Error(reason) => …      # METRO_ENV names none of the three
@@ -116,7 +116,7 @@ Metro.Environment.host()   # HOST, or 127.0.0.1
 
 An application does not name an environment variable of its own for this:
 what differs between environments — which database, say — it decides from
-`Metro.Environment.current()`, in its `config/`.
+`Metro.Environment.current`, in its `config/`.
 
 ## Starting an application
 

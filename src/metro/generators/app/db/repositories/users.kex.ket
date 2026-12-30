@@ -2,37 +2,34 @@
 params: [app: String, title: String]
 ---
 # The people who can sign in.
-#
-#   DB.Repositories.Users.findWithPassword(email)
 module DB.Repositories.Users
 
-using Harmat.Database, as: Database
 using App.Models.User, only: [User, fromRow]
+using Harmat.Database, as: Database
 
 # Stores a new user. Fails when the email is taken: the table's unique
 # index decides, so two registrations racing for one address cannot both win.
-foul create(user: User, passwordHash: String) -> Result<User, String> do
+foul create(user: User, passwordHash: String) -> User or! String do
   return Database.insert(DB.Schema.Users.definition)
     .values({
       id: user.id,
       email: user.email,
       password_hash: passwordHash,
-      created_at: "${DateTime.utcNow()}"
+      created_at: "${DateTime.utcNow}"
     })
     .run
     .map { |_| user }
 end
 
 # The user registered under an email, with their stored password line.
-foul findWithPassword(email: String) -> Result<(User, String)?, String> do
-  return Database.findBy(DB.Schema.Users.definition, {email: email})
+foul findWithPassword(email: String) -> (User, String)? or! String do
+  return Database.findBy(DB.Schema.Users.definition, { email: email })
     .map { |row| row.map { |found| (fromRow(found), found.get("password_hash").or("")) } }
 end
 
-foul find(id: String) -> Result<User?, String> do
-  return Database.find(DB.Schema.Users.definition, id)
-    .map { |row| row.map { |found| fromRow(found) } }
-end
+foul find(id: String) -> User? or! String
+  = Database.find(DB.Schema.Users.definition, id).map { |row| row.map(~fromRow) }
 
 # How many users there are.
-foul count -> Result<Integer, String> = Database.select().from(DB.Schema.Users.definition).count
+foul count -> Integer or! String
+  = Database.select().from(DB.Schema.Users.definition).count

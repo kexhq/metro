@@ -47,7 +47,7 @@ describe("Metro.Generators.App") do
     Assert.truthy(written("package.kex").contains?("console(init: \"config/console.init\")"))
     Assert.falsy(written("package.kex").contains?("command(\"console\""))
     Assert.truthy(written("config/routes.kex").contains?("foul routes -> Metro.Router.Router do"))
-    Assert.truthy(written("db/repositories/users.kex").contains?("Database.findBy(DB.Schema.Users.definition, {email: email})"))
+    Assert.truthy(written("db/repositories/users.kex").contains?("Database.findBy(DB.Schema.Users.definition, { email: email })"))
     # Each table is a plain definition, gathered in db/schema.kex.
     Assert.truthy(written("db/schema.kex").contains?("DB.Schema.Users.definition"))
     Assert.truthy(written("db/schema/users.kex").contains?("let definition = Harmat.Table.define :users do |t|"))

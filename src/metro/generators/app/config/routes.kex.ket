@@ -12,12 +12,12 @@ params: [app: String, title: String]
 # looked up once, by a plug, and the actions are handed who it was.
 module Config.Routes
 
+using App.Controllers.Accounts, only: [register, registrationPage, signIn, signInPage, signOut]
+using App.Controllers.Home, only: [show]
 using Metro.Live.Hub, only: [Hub]
 using Metro.Plugs, only: [providing]
 # Qualify get: a storage capability loaded by an app can shadow the import.
-using Metro.Router, only: [pipeline, scope, post, live, static]
-using App.Controllers.Accounts, only: [signInPage, signIn, signOut, registrationPage, register]
-using App.Controllers.Home, only: [show]
+using Metro.Router, only: [live, pipeline, post, scope, static]
 
 # Built where the database is installed (main.kex): an action reaches the
 # `Harmat.Connection` that was in force when its route was written, not the
@@ -28,8 +28,8 @@ foul routes -> Metro.Router.Router do
   Metro.Router.define do
     pipeline(:application, [providing(:hub, hub)])
     pipeline(:browser, [Metro.Plugs.sameOrigin, Metro.Plugs.unstored])
-    pipeline(:members, [App.Controllers.Application.signedIn()])
-    pipeline(:guests, [App.Controllers.Application.signedOut()])
+    pipeline(:members, [App.Controllers.Application.signedIn])
+    pipeline(:guests, [App.Controllers.Application.signedOut])
 
     scope "/", via: [:application, :browser, :guests] do
       Metro.Router.get("/signin", ~signInPage)
@@ -47,7 +47,7 @@ foul routes -> Metro.Router.Router do
       live "/live" do |request, socket| App.Controllers.Home.connect(request, socket) end
     end
 
-    Metro.Live.Client.route()
+    Metro.Live.Client.route
     static("public")
   end
 end

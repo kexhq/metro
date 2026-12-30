@@ -27,12 +27,14 @@ let VARIABLE = "METRO_ENV"
 # database), `Development` otherwise. A name that is none of the three is an
 # error, not a guess: a misspelt `production` must not quietly run as
 # development.
-current : Result<Environment, String>
-foul current = named(ENV.get(VARIABLE).or(ENV.get("KEX_TEST").set? then "test" else "development"))
+foul current -> Environment or! String do
+  let unset = ENV.get("KEX_TEST").set? then "test" else "development"
+  return named(ENV.get(VARIABLE).or(unset))
+end
 
 # Whether this is a developer's machine: what is said for their benefit alone,
 # such as each request and query, is printed only then.
-foul development? -> Bool = current() == Ok(Development)
+foul development? -> Bool = current == Ok(Development)
 
 private do
   named : String -> Result<Environment, String>

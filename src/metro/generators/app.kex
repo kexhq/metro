@@ -17,13 +17,13 @@ module Metro.Generators.App
 # releases this Metro was made with. spec/generator.spec.kex holds them to
 # package.kex.
 record Sources do
-  metro : String = `git: "https://github.com/kexhq/metro", tag: "v0.2.1"`
-  harmat : String = `git: "https://github.com/kexhq/harmat", tag: "v0.4.0"`
+  metro       : String = `git: "https://github.com/kexhq/metro", tag: "v0.2.1"`
+  harmat      : String = `git: "https://github.com/kexhq/harmat", tag: "v0.4.0"`
   shakespeare : String = `git: "https://github.com/kexhq/shakespeare", tag: "v0.1.1"`
 end
 
 # A dependency from another place: the main branch of a git address.
-let branchOf(address: String) -> String = `git: "` + address + `", branch: "main"`
+let branchOf(address: String) -> String = $`git: "${address}", branch: "main"`
 
 # Said once the files are written.
 let NEXT_STEPS = `

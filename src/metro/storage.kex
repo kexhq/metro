@@ -100,50 +100,49 @@ module Metro.Storage do
     end
   end
 
-  # Files kept in memory, for specs: gone with the process that holds them.
-  #
-  #   with Metro.Storage = Metro.Storage.inMemory() do … end
+  # What `Memory`'s process holds.
   record MemoryFiles do
     files : {String: Binary} = {}
   end
 
   serving MemoryFiles do
+    slot get(key: String) -> Binary? = @files.get(key)
+
     slot put(key: String, content: Binary) -> Void do
       new.files = @files.put(key, content)
-      ()
     end
-
-    slot get(key: String) -> Binary? = @files.get(key)
 
     slot delete(key: String) -> Void do
       new.files = @files.delete(key)
-      ()
     end
   end
 
+  # A storage in memory: what `inMemory` makes.
   record Memory do
     holder : Server<MemoryFiles>
   end
 
+  # A storage in memory, for specs: gone with the process that holds it.
+  #
+  #   with Metro.Storage = Metro.Storage.inMemory do … end
   foul inMemory -> Memory = Memory { holder: Process.spawn(MemoryFiles {}) }
 
   make Memory, implement: Metro.Storage do
-    foul put(key: String, content: Binary, contentType: String) -> Result<Void, String> do
+    foul put(key: String, content: Binary, contentType: String) -> Void or! String do
       return Error("not a key: ${key}") if !Metro.Storage.key?(key)
       return @holder.put(key, content).mapError { |reason| "${reason}" }
     end
 
-    foul get(key: String) -> Result<Binary, String> do
+    foul get(key: String) -> Binary or! String do
       match @holder.get(key) do
-        Ok(Just(content)) => return Ok(content)
-        Ok(None) => return Error("nothing is kept under ${key}")
-        Error(reason) => return Error("${reason}")
+        Ok(Just(content)) => Ok(content)
+        Ok(None)          => Error("nothing is kept under ${key}")
+        Error(reason)     => Error("${reason}")
       end
     end
 
-    foul delete(key: String) -> Result<Void, String> do
-      return @holder.delete(key).mapError { |reason| "${reason}" }
-    end
+    foul delete(key: String) -> Void or! String
+      = @holder.delete(key).mapError { |reason| "${reason}" }
   end
 
   # Whether a text can be a key: letters, digits and dashes only, so no key

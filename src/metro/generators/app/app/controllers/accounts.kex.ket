@@ -4,35 +4,32 @@ params: [app: String, title: String]
 # Signing in, signing out and registering.
 module App.Controllers.Accounts
 
+using App.Controllers.Application, only: [COOKIE, page]
 using Metro.WebRequest, only: [WebRequest]
-using App.Controllers.Application, only: [page, COOKIE]
 
-signInPage : WebRequest -> WebRequest
-foul signInPage(request) = page(request, 200, App.Views.Auth.signin("", []))
+foul signInPage(request: WebRequest) -> WebRequest
+  = page(request, 200, App.Views.Auth.signin("", []))
 
-signIn : WebRequest -> WebRequest
-foul signIn(request) do
+foul signIn(request: WebRequest) -> WebRequest do
   let email = request.param("email").or("")
   match App.Services.Authentication.signIn(email, request.param("password").or("")) do
-    Ok(token) => return startSession(request, token)
+    Ok(token)       => return startSession(request, token)
     Error(problems) => return page(request, 422, App.Views.Auth.signin(email, problems))
   end
 end
 
-signOut : WebRequest -> WebRequest
-foul signOut(request) do
+foul signOut(request: WebRequest) -> WebRequest do
   App.Services.Authentication.signOut(request.cookie(COOKIE))
   return request.withCookie(Metro.Cookies.cleared(COOKIE)).redirect("/signin")
 end
 
-registrationPage : WebRequest -> WebRequest
-foul registrationPage(request) = page(request, 200, App.Views.Auth.register("", []))
+foul registrationPage(request: WebRequest) -> WebRequest
+  = page(request, 200, App.Views.Auth.register("", []))
 
-register : WebRequest -> WebRequest
-foul register(request) do
+foul register(request: WebRequest) -> WebRequest do
   let email = request.param("email").or("")
   match App.Services.Authentication.register(email, request.param("password").or("")) do
-    Ok(token) => return startSession(request, token)
+    Ok(token)       => return startSession(request, token)
     Error(problems) => return page(request, 422, App.Views.Auth.register(email, problems))
   end
 end
@@ -40,8 +37,7 @@ end
 private do
   # Signed in: hand the browser its session and send it home. `Secure` goes
   # on the cookie when the request arrived over HTTPS, as a proxy reports it.
-  startSession : WebRequest -> String -> WebRequest
-  let startSession(request, token) do
+  let startSession(request: WebRequest, token: String) -> WebRequest do
     let secure? = request.header("X-Forwarded-Proto") == Just("https")
     request.withCookie(Metro.Cookies.issued(COOKIE, token, App.Services.Authentication.LIFETIME, secure?)).redirect("/")
   end

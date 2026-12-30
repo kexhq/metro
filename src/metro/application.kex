@@ -5,7 +5,7 @@
 #   rollback    undoes the newest migration, or the newest N
 #
 #   with Harmat.Connection = store do
-#     Metro.Application.run("Chat", args, store) { Config.Routes.routes() }
+#     Metro.Application.run("Chat", args, store) { Config.Routes.routes }
 #   end
 module Metro.Application
 
@@ -26,7 +26,7 @@ foul run(name: String, args: [String], store: Store, routes: Block<Router>) -> V
       IO.printLine("The database is up to date.")
     end
     "rollback" => rollback(store, args.second.into { |text| text.to(Integer) }.or(1))
-    other => stop("unknown command ${other}; expected server, migrate or rollback")
+    other      => stop("unknown command ${other}; expected server, migrate or rollback")
   end
 end
 
@@ -39,27 +39,27 @@ end
 private do
   foul migrate(store: Store) -> Void do
     match store.migrate do
-      Ok(names) => names.each { |name| IO.printLine("migrated ${name}") }
+      Ok(names)     => names.each { |name| IO.printLine("migrated ${name}") }
       Error(reason) => stop(reason)
     end
   end
 
   foul rollback(store: Store, count: Integer) -> Void do
     match store.rollback(count) do
-      Ok([]) => IO.printLine("Nothing to roll back.")
-      Ok(names) => names.each { |name| IO.printLine("rolled back ${name}") }
+      Ok([])        => IO.printLine("Nothing to roll back.")
+      Ok(names)     => names.each { |name| IO.printLine("rolled back ${name}") }
       Error(reason) => stop(reason)
     end
   end
 
   foul serve(name: String, routes: Router) -> Void do
-    let host = Metro.Environment.host()
-    let port = Metro.Environment.port()
-    let environment = Metro.Environment.current().map { |running| running.label }.or("")
-    IO.printLine("${name} (${environment}) is on http://${host == "0.0.0.0" then "localhost" else host}:${port}")
-    match routes.start(host, port) do
-      Ok(_) => ()
-      Error(reason) => stop("cannot serve on ${host}:${port}: ${reason}")
+    let host        = Metro.Environment.host
+    let port        = Metro.Environment.port
+    let environment = Metro.Environment.current.map(&.label).or("")
+    let shownHost   = host == "0.0.0.0" then "localhost" else host
+    IO.printLine("${name} (${environment}) is on http://${shownHost}:${port}")
+    if let Error(reason) = routes.start(host, port)
+      stop("cannot serve on ${host}:${port}: ${reason}")
     end
   end
 end
