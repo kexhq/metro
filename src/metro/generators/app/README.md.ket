@@ -80,15 +80,16 @@ in this folder, and you can change any of it.
 
 ### The request lifecycle
 
-1. `config/routes.kex` finds the address. `get("/home", ~show)` defines that
-   `GET /home` is the action `show`.
-2. The route's **pipelines** run first. Each is a list of `plugs`: functions that
-   can add something to the request, or respond to it right away. For example,
-   `:members` looks up the signed in user, or redirects to `/signin`.
-3. The **action**, in `app/controllers/`, handles the request and returns it
-   with a response.
-4. The HTML comes from the `.ket` templates in `app/views/`. `<%%= name %>` prints a
-   value, and escapes it for you.
+Let's say someone opens `/home`:
+
+1. Metro looks for a matching route in `config/routes.kex`. It finds
+   `get("/home", ~show)`, so it will call the `show` function.
+2. Before that, it runs the `:members` pipeline, because the route is in that scope.
+   This checks if the user is signed in, and redirects them to `/signin` if not.
+3. Then `show` runs. Functions like this are called actions, and they are in
+   `app/controllers/`. They get the request and return it with a response.
+4. The HTML for the response comes from the `.ket` templates in `app/views/`.
+   `<%%= name %>` prints a value, and escapes it for you.
 
 An action can read these from the request:
 
