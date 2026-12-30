@@ -19,7 +19,7 @@ using Metro.Plugs, only: [providing]
 # Qualify get: a storage capability loaded by an app can shadow the import.
 using Metro.Router, only: [live, pipeline, post, scope, static]
 
-# Built where the database is installed (main.kex): an action reaches the
+# Built where the database is installed (src/main.kex): an action reaches the
 # `Harmat.Connection` that was in force when its route was written, not the
 # one in force when a request arrives.
 foul routes -> Metro.Router.Router do
