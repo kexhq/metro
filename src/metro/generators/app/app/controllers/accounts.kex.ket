@@ -14,7 +14,7 @@ signIn : WebRequest -> WebRequest
 foul signIn(request) do
   let email = request.param("email").or("")
   match App.Services.Authentication.signIn(email, request.param("password").or("")) do
-    Ok(token) => return entered(request, token)
+    Ok(token) => return startSession(request, token)
     Error(problems) => return page(request, 422, App.Views.Auth.signin(email, problems))
   end
 end
@@ -32,7 +32,7 @@ register : WebRequest -> WebRequest
 foul register(request) do
   let email = request.param("email").or("")
   match App.Services.Authentication.register(email, request.param("password").or("")) do
-    Ok(token) => return entered(request, token)
+    Ok(token) => return startSession(request, token)
     Error(problems) => return page(request, 422, App.Views.Auth.register(email, problems))
   end
 end
@@ -40,8 +40,8 @@ end
 private do
   # Signed in: hand the browser its session and send it home. `Secure` goes
   # on the cookie when the request arrived over HTTPS, as a proxy reports it.
-  entered : WebRequest -> String -> WebRequest
-  let entered(request, token) do
+  startSession : WebRequest -> String -> WebRequest
+  let startSession(request, token) do
     let secure? = request.header("X-Forwarded-Proto") == Just("https")
     request.withCookie(Metro.Cookies.issued(COOKIE, token, App.Services.Authentication.LIFETIME, secure?)).redirect("/")
   end

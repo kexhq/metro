@@ -4,20 +4,18 @@ params: [app: String, title: String]
 using Shakespeare
 
 # The application in a browser, served on a port of its own from a database
-# of its own. `tey test:browser` runs this in a headless Chrome, and
+# in memory. `tey test:browser` runs this in a headless Chrome, and
 # `tey test:inspect` in one you can follow.
 foul withServer(work: String -> Any) -> Void do
-  let Ok(folder) = FS.Directory.createTemporary("<%= app %>-browser")
-  let Ok(store) = DB.Store.started(Config.Database.sqlite(FS.Path.join(folder, "app.sqlite3")))
-  let Ok(_) = DB.Store.migrate(store)
-  with Harmat.Connection = DB.Store.StoreConnection { store: store } do
-    let site = Config.Routes.routes(Process.spawn(Metro.Live.Hub.Hub {}))
+  let Ok(store) = Config.Database.openAt(Config.Database.sqlite(":memory:"))
+  let Ok(_) = store.migrate
+  with Harmat.Connection = store do
+    let site = Config.Routes.routes()
     let Ok(anyPort) = Net.Port.from(0)
     let Ok(server) = Net.HTTP.Server.start(Net.Socket.TCP.Endpoint.loopback(anyPort), site.httpRouter)
     work("http://127.0.0.1:${Net.HTTP.Server.localAddress(server).port.value}")
     Net.HTTP.Server.stop(server)
   end
-  FS.Directory.deleteAll(folder)
   ()
 end
 

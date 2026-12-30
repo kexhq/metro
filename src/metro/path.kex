@@ -32,8 +32,8 @@ let query(address, name) do
 end
 
 # An address with a query string of the fields that have something in them.
-asking : String -> [(String, String)] -> String
-let asking(address, fields) do
+withQuery : String -> [(String, String)] -> String
+let withQuery(address, fields) do
   let said = fields.reject { |entry| match entry do (_, value) => value.empty? end }
   return address if said.empty?
 

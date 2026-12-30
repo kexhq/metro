@@ -1,5 +1,5 @@
 # Files of a folder, served: the stylesheet, the images. A path is only ever
-# answered from inside the folder, however it is spelled; a file is sent with
+# served from inside the folder, however it is spelled; a file is sent with
 # its type, and with the validators that let a browser keep its copy (`ETag`,
 # `Last-Modified`) and be told it is still good (304).
 #
@@ -15,7 +15,7 @@ let mimeType(path) do
   mimeTypes().get(FS.Path.extension(path).lowerCase).or("application/octet-stream")
 end
 
-# Answers with a file of a directory, a 304 when the browser's copy is still
+# Serves a file of a directory, a 304 when the browser's copy is still
 # good, or a 404 — also for a path that would leave the directory.
 within : WebRequest -> String -> String -> WebRequest
 foul within(request, directory, relative) do
@@ -39,13 +39,13 @@ private do
     match FS.File.info(path) do
       Ok(info) => do
         return request.plain(404, "Not Found") if info.kind != :file
-        return answered(request, path, info, contentType)
+        return sendFile(request, path, info, contentType)
       end
       Error(_) => return request.plain(404, "Not Found")
     end
   end
 
-  foul answered(request: WebRequest, path: String, info: FS.FileInfo, contentType: String) -> WebRequest do
+  foul sendFile(request: WebRequest, path: String, info: FS.FileInfo, contentType: String) -> WebRequest do
     let tag = entityTag(info)
     let stamp = httpDate(info.modified)
     let validated = request.withHeader("ETag", tag).withHeader("Last-Modified", stamp)

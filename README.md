@@ -51,10 +51,10 @@ routes.start("127.0.0.1", 4000)
   its routes and runs them through pipelines, after those of the scope around
   it.
 - A plug and an action are the same thing, `WebRequest -> WebRequest`. A plug
-  notes something for the action (`request.assign(:user, user)`) or answers
-  (`request.redirect("/signin")`), and a request that has been answered goes
+  notes something for the action (`request.assign(:user, user)`) or responds
+  (`request.redirect("/signin")`), and a request that has a response goes
   no further. An action reads (`request.param("name")`, `request.cookie(…)`,
-  `request.assigned(:user)`) and answers (`request.html(…)`,
+  `request.assigned(:user)`) and responds (`request.html(…)`,
   `request.json(…)`, `request.redirect(…)`).
 - A **live** route is a WebSocket behind the same plugs as a page.
 - `resources` declares the usual seven routes for the actions a `Resource`
@@ -62,7 +62,7 @@ routes.start("127.0.0.1", 4000)
 - `Metro.Path.define("/:organization/channels/:name")` is an address said
   once: `.template` for the route, `.filled({…})` for a link,
   `.captured(address)` to read one back.
-- `routes.call(Metro.WebRequest.asked("GET", "/"))` answers a request without
+- `routes.call(Metro.WebRequest.build("GET", "/"))` handles a request without
   a server, for specs; `routes.listing` is every route, in order.
 - `Metro.Plugs.providing(:hub, hub)` notes something on every request, which
   an action reads back with `request.assigned(:hub)`; `sameOrigin` refuses a
@@ -72,7 +72,7 @@ routes.start("127.0.0.1", 4000)
   needs to keep them; `Metro.Assets.marked(markup, "public", ["/app.css"])`
   puts a mark of a file's contents on its address, so that the address
   changes exactly when the file does.
-- An action that raises, or answers nothing, is a 500, and is logged with the
+- An action that raises, or sends nothing, is a 500, and is logged with the
   route it was.
 
 Actions are imported by name and referenced bare (`~show`); a reference
@@ -86,15 +86,14 @@ application installs its database around *building* its routes as well as
 serving them:
 
 ```kex
-with Harmat.Connection = DB.Store.StoreConnection { store: store } do
-  let site = Config.Routes.routes(hub)
-  site.start(host, port).try
+with Harmat.Connection = store do
+  Metro.Application.run("Chat", args, store) { Config.Routes.routes() }
 end
 ```
 
 An action reaches the connection that was in force when its route was
 written, not the one in force when a request arrives — so routes built
-outside the `with` answer "no database connected".
+outside the `with` fail with "no database connected".
 
 ## Where the application is running
 
@@ -173,14 +172,14 @@ lines of `config/console.init` as if typed before the first prompt; `package.kex
 names that file. `/with` keeps a capability installed for the whole session:
 
 ```
-/with Harmat.Connection = DB.Store.StoreConnection { store: DB.Store.started(Config.Database.dsn.try).try }
+/with Harmat.Connection = Config.Database.open.try
 ```
 
 An application that logs its queries adds its logger the same way, before the
 connection: `/with Harmat.Logger = Config.Logging.queries()`.
 
 The file's last line loads the modules in `app/models`. Kex 0.4.1 and older do
-not know a record until its module is loaded, and a query for one answered `not a
+not know a record until its module is loaded, and a query for one failed with `not a
 record type` (kexhq/kex#1696). Without it, the generated `spec/console.spec.kex`
 fails on those versions.
 
@@ -348,7 +347,7 @@ folder for now: S3 needs HMAC-SHA256 in Kex (kexhq/kex#459).
 
 A page marks where files may be dropped. Dropped, pasted or chosen files
 are POSTed one by one, each as a request's whole body; the event is then
-sent with whatever the upload route answered:
+sent with whatever the upload route sent back:
 
 ```html
 <section data-live-drop="share">
@@ -370,7 +369,7 @@ Metro.Storage.served(request, blob)   # the file, to someone allowed to see it
 ```
 
 `received` takes the name from `X-Filename` and the type from
-`Content-Type`, stores the bytes under a new key and answers with a `Blob`:
+`Content-Type`, stores the bytes under a new key and returns a `Blob`:
 key, file name, type, size and SHA-256. What a file belongs to and who may
 read it is the application's to keep. `served` shows only pictures, plain
 text and PDF in the page, never sniffs, and sandboxes what it sends;

@@ -30,6 +30,10 @@ let VARIABLE = "METRO_ENV"
 current : Result<Environment, String>
 foul current = named(ENV.get(VARIABLE).or(ENV.get("KEX_TEST").set? then "test" else "development"))
 
+# Whether this is a developer's machine: what is said for their benefit alone,
+# such as each request and query, is printed only then.
+foul development? -> Bool = current() == Ok(Development)
+
 private do
   named : String -> Result<Environment, String>
   let named("development") = Ok(Development)

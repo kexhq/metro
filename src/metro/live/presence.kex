@@ -49,7 +49,7 @@ serving Presence do
   end
 end
 
-# The notes of a topic that still stand; none when the board does not answer.
+# The notes of a topic that still stand; none when the board does not reply.
 standing : Server<Presence> -> String -> Integer -> [Note]
 foul standing(board, topic, now) = board.current(topic, now).or([])
 

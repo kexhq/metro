@@ -7,7 +7,7 @@ describe("Metro.Live.Socket") do
     Assert.equal(Metro.Live.Socket.resource(""), "")
   end
 
-  it("answers a step with its next state, and whether others should ask again") do
+  it("returns a step's next state, and whether others should ask again") do
     Assert.equal(Metro.Live.Socket.unchanged(1), (1, false))
     Assert.equal(Metro.Live.Socket.changed("tab"), ("tab", true))
   end
@@ -42,12 +42,12 @@ describe("Metro.Live.Router") do
       Metro.Live.Router.on(["bot"]) { |name, count| count + 1 }
       Metro.Live.Router.on(["team", "group"]) { |name, count| count + name.count }
     end
-    let ask = do |name|
-      Metro.Live.Router.answering(events, name).map { |answer| answer(name, 4) }.or(0)
+    let handle = do |name|
+      Metro.Live.Router.handlerFor(events, name).map { |handler| handler(name, 4) }.or(0)
     end
-    Assert.equal(ask("bot-create"), 5)
-    Assert.equal(ask("group-new"), 13)
-    Assert.equal(ask("cancel"), 0)
+    Assert.equal(handle("bot-create"), 5)
+    Assert.equal(handle("group-new"), 13)
+    Assert.equal(handle("cancel"), 0)
   end
 
   it("hands a live route's socket handler its events") do

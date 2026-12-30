@@ -8,7 +8,7 @@
 #   <span id="status" data-state="connecting"></span>  where the request state shows
 #   <script src="/metro/live.js"></script>
 #
-# and the server answers the WebSocket at `/live` with `Metro.Live.Socket`.
+# and the server accepts the WebSocket at `/live` with `Metro.Live.Socket`.
 module Metro.Live.Client
 
 using Metro.WebRequest, only: [WebRequest]

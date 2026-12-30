@@ -22,7 +22,7 @@ describe("Metro.Path") do
     Assert.equal(Metro.Path.query("/acme/channels/general?thread=m1&x=a+b", "thread"), Just("m1"))
     Assert.equal(Metro.Path.query("/acme/channels/general?thread=m1&x=a+b", "x"), Just("a b"))
     Assert.equal(Metro.Path.query("/acme/channels/general", "thread"), None)
-    Assert.equal(Metro.Path.asking("/a", [("thread", "m1"), ("empty", "")]), "/a?thread=m1")
-    Assert.equal(Metro.Path.asking("/a", [("thread", "")]), "/a")
+    Assert.equal(Metro.Path.withQuery("/a", [("thread", "m1"), ("empty", "")]), "/a?thread=m1")
+    Assert.equal(Metro.Path.withQuery("/a", [("thread", "")]), "/a")
   end
 end

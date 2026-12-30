@@ -7,7 +7,7 @@
 # The names are the IANA time zone database's, one for each place in its
 # zone.tab — a country's own zone even where it keeps the same time as a
 # neighbour's — and UTC. They are names only: what time it is in one is a
-# question for the clock, which Kex does not answer yet.
+# question for the clock, which Kex cannot tell yet.
 #
 # Made from tzdata 2026c. To bring it up to date, from the newest tzdata:
 #

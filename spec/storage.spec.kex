@@ -1,8 +1,7 @@
 describe("Metro.Storage") do
-  it("keeps an upload in a folder under a new key, and answers with it safely") do
-    let root = "storage_spec_${Metro.Clock.milliseconds()}"
-    with Metro.Storage = Metro.Storage.Disk { root: root } do
-      let incoming = Metro.Wire.made(
+  it("keeps an upload under a new key, and sends it safely") do
+    with Metro.Storage = Metro.Storage.inMemory() do
+      let incoming = Metro.Wire.build(
         "POST",
         "/uploads",
         [("Content-Type", "image/png"), ("X-Filename", "a%20cat%2Fdog.png")],
@@ -14,9 +13,7 @@ describe("Metro.Storage") do
       Assert.equal(blob.contentType, "image/png")
       Assert.equal(blob.byteSize, 7)
       Assert.equal(blob.checksum, Digest.sha256("PNGDATA"))
-      let kept = Metro.Storage.get(blob.key)
-        .map { |content| content.to(String).or("") }
-      Assert.equal(kept, Ok("PNGDATA"))
+      Assert.equal(Metro.Storage.get(blob.key).map { |content| content.to(String).or("") }, Ok("PNGDATA"))
 
       let shown = Metro.Storage.served(Metro.WebRequest.WebRequest { incoming: incoming }, blob)
       Assert.equal(shown.code, 200)
@@ -29,14 +26,36 @@ describe("Metro.Storage") do
       let saved = downloaded.outgoing.get("Content-Disposition")
       Assert.equal(saved, Just("attachment; filename*=UTF-8''x%20y.html"))
 
-      # Nothing for an empty body, nor a key that is a path.
-      let empty = Metro.Wire.made("POST", "/uploads", [], "")
+      # Nothing for an empty body.
+      let empty = Metro.Wire.build("POST", "/uploads", [], "")
       Assert.truthy(Metro.Storage.received(Metro.WebRequest.WebRequest { incoming: empty }).error?)
-      Assert.truthy(Metro.Storage.get("../etc/passwd").error?)
 
       Metro.Storage.delete(blob.key).try
       Assert.truthy(Metro.Storage.get(blob.key).error?)
     end
-    FS.Directory.deleteAll(root)
+  end
+end
+
+describe("Metro.Storage.Disk") do
+  after { Mock.FS.clear() }
+
+  it("keeps each file in a folder named by the start of its key") do
+    let disk = Metro.Storage.Disk { root: "uploads" }
+    # A write to a file declared here stays in the mock.
+    Mock.FS.Directory("uploads")
+    Mock.FS.Directory("uploads/f1")
+    Mock.FS.File("uploads/f1/f123", "")
+
+    disk.put("f123", "PNGDATA".to(Binary).try, "image/png").try
+    Assert.equal(FS.File.read("uploads/f1/f123"), Ok("PNGDATA"))
+    Assert.equal(disk.get("f123").map { |content| content.to(String).or("") }, Ok("PNGDATA"))
+    disk.delete("f123").try
+    Assert.truthy(disk.get("f123").error?)
+  end
+
+  it("refuses a key that is a path") do
+    let disk = Metro.Storage.Disk { root: "uploads" }
+    Assert.truthy(disk.get("../etc/passwd").error?)
+    Assert.truthy(disk.put("../x", Binary.empty, "text/plain").error?)
   end
 end

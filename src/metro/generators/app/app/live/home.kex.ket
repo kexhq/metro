@@ -19,8 +19,8 @@ let markup(user, tab) = App.Views.Home.index(user.email, tab)
 
 # Applies one event: the tab's next state, and whether data other tabs show
 # was changed — in which case they are told to refresh.
-handled : Tab -> [(String, String?)] -> (Tab, Bool)
-let handled(tab, entries) do
+handleEvent : Tab -> [(String, String?)] -> (Tab, Bool)
+let handleEvent(tab, entries) do
   match field(entries, "event") do
     "press" => (Tab { presses: tab.presses + 1 }, false)
     "reset" => (Tab { notice: "Back to zero." }, false)

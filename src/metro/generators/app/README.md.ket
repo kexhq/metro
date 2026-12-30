@@ -35,7 +35,6 @@ db/
   migrate/          one numbered migration per file
   migrations.kex    the list of them, in order
   repositories/     the only code that knows rows
-  store.kex         the process that owns the connection
 public/             app.css
 spec/
 ```

@@ -4,7 +4,7 @@
 # takes it and gives one back: with something noted on it for whoever comes
 # next (`assign`), or with the response written (`html`, `json`,
 # `redirect`…). Once a response is written the request is over — nothing
-# further down is run — so a plug refuses a request by answering it.
+# further down is run — so a plug refuses a request by responding to it.
 #
 #   foul show(request: WebRequest) -> WebRequest do
 #     let Just(user) = request.assigned(:user)
@@ -61,7 +61,7 @@ make WebRequest do
     match @captures.get(name) do
       Just(captured) => return Just(captured)
       None => match this.query(name) do
-        Just(asked) => return Just(asked)
+        Just(wanted) => return Just(wanted)
         None => return this.field(name)
       end
     end
@@ -123,17 +123,17 @@ make WebRequest do
   # Adds a `Set-Cookie` line: `Metro.Cookies.issued(…)`.
   let withCookie(line: String) -> WebRequest = this.withHeader("Set-Cookie", line)
 
-  let html(markup: String) -> WebRequest = this.answered(200, markup, "text/html; charset=utf-8")
-  let html(status: Integer, markup: String) -> WebRequest = this.answered(status, markup, "text/html; charset=utf-8")
+  let html(markup: String) -> WebRequest = this.respond(200, markup, "text/html; charset=utf-8")
+  let html(status: Integer, markup: String) -> WebRequest = this.respond(status, markup, "text/html; charset=utf-8")
 
-  let plain(words: String) -> WebRequest = this.answered(200, words, "text/plain; charset=utf-8")
-  let plain(status: Integer, words: String) -> WebRequest = this.answered(status, words, "text/plain; charset=utf-8")
+  let plain(words: String) -> WebRequest = this.respond(200, words, "text/plain; charset=utf-8")
+  let plain(status: Integer, words: String) -> WebRequest = this.respond(status, words, "text/plain; charset=utf-8")
 
   # Anything `JSON.stringify` takes.
-  let json(value: Any) -> WebRequest = this.answered(200, JSON.stringify(value), "application/json")
-  let json(status: Integer, value: Any) -> WebRequest = this.answered(status, JSON.stringify(value), "application/json")
+  let json(value: Any) -> WebRequest = this.respond(200, JSON.stringify(value), "application/json")
+  let json(status: Integer, value: Any) -> WebRequest = this.respond(status, JSON.stringify(value), "application/json")
 
-  # Sends the browser elsewhere: 303, which a form's POST should answer with.
+  # Sends the browser elsewhere: 303, which a form's POST should respond with.
   let redirect(location: String) -> WebRequest = this.redirect(303, location)
   let redirect(status: Integer, location: String) -> WebRequest = WebRequest { ...this.withHeader("Location", location), code: status, payload: Binary.empty, sent?: true }
 
@@ -143,7 +143,7 @@ make WebRequest do
   # Bytes, of a type: a file.
   let bytes(status: Integer, content: Binary, contentType: String) -> WebRequest = WebRequest { ...this.typed(contentType), code: status, payload: content, sent?: true }
 
-  let answered(status: Integer, content: String, contentType: String) -> WebRequest = WebRequest {
+  let respond(status: Integer, content: String, contentType: String) -> WebRequest = WebRequest {
     ...this.typed(contentType), code: status, payload: content.to(Binary).or(Binary.empty), sent?: true
   }
 
@@ -156,13 +156,13 @@ make WebRequest do
   end
 end
 
-# A request made by hand, for specs: `Metro.WebRequest.asked("GET", "/channels")`,
+# A request made by hand, for specs: `Metro.WebRequest.build("GET", "/channels")`,
 # to be given to `router.call`.
-asked : String -> String -> WebRequest
-let asked(verb, target) = asked(verb, target, [], "")
+build : String -> String -> WebRequest
+let build(verb, target) = build(verb, target, [], "")
 
-asked : String -> String -> [(String, String)] -> String -> WebRequest
-let asked(verb, target, headers, body) = WebRequest { incoming: Metro.Wire.made(verb, target, headers, body) }
+build : String -> String -> [(String, String)] -> String -> WebRequest
+let build(verb, target, headers, body) = WebRequest { incoming: Metro.Wire.build(verb, target, headers, body) }
 
 private do
   decoded : String -> [(String, String?)]

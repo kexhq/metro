@@ -2,36 +2,41 @@
 params: [app: String, title: String]
 ---
 # Who is signed in where. It only ever sees token digests.
-#
-#   DB.Repositories.Sessions.holder(digest)
 module DB.Repositories.Sessions
 
 using Harmat.Database, as: Database
 
-# Give a function here a name no other repository has: two of one name are
-# confused once the whole application is linked, though each works on its
-# own (kexhq/kex#451).
-foul admit(tokenDigest: String, userId: String, expiresAt: Integer) -> Result<Integer, String> do
-  let row = {
-    token_digest: tokenDigest,
-    user_id: userId,
-    expires_at: expiresAt,
-    created_at: "${DateTime.utcNow()}"
-  }
+# Stores a session, good until `expiresAt` (seconds since 1970).
+foul create(tokenDigest: String, userId: String, expiresAt: Integer) -> Result<Integer, String> do
   return Database.insert(DB.Schema.Sessions.definition)
-    .values(row)
+    .values({
+      token_digest: tokenDigest,
+      user_id: userId,
+      expires_at: expiresAt,
+      created_at: "${DateTime.utcNow()}"
+    })
     .run
 end
 
-# Whose session a digest is, and when it expires (seconds since 1970).
-foul holder(tokenDigest: String) -> Result<(String, Integer)?, String> do
-  return Database.findBy(DB.Schema.Sessions.definition, {token_digest: tokenDigest})
-    .map { |row| row.map { |found| (found.get("user_id").or(""), found.get("expires_at").or("").trim.to(Integer).or(0)) } }
+# The id of the user a session belongs to, if it is still good at `now`.
+foul findUserId(tokenDigest: String, now: Integer) -> Result<String?, String> do
+  return Database.select([:user_id])
+    .from(DB.Schema.Sessions.definition)
+    .by({token_digest: tokenDigest})
+    .where(DB.Schema.Sessions.expiresAt > now)
+    .first
+    .map { |row| row.into { |found| found.get("user_id") } }
 end
 
-foul revoke(tokenDigest: String) -> Result<Bool, String> do
+foul delete(tokenDigest: String) -> Result<Integer, String> do
   return Database.delete(DB.Schema.Sessions.definition)
     .by({token_digest: tokenDigest})
     .run
-    .map { |count| count > 0 }
+end
+
+# Deletes the sessions that ended before `now`. How many there were.
+foul deleteExpired(now: Integer) -> Result<Integer, String> do
+  return Database.delete(DB.Schema.Sessions.definition)
+    .where(DB.Schema.Sessions.expiresAt <= now)
+    .run
 end

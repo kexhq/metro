@@ -22,8 +22,8 @@
 # A **pipeline** is a named list of plugs. A **scope** puts a path in front
 # of its routes and runs them through pipelines: its own after those of the
 # scope around it. A **route** names the action — any `WebRequest -> WebRequest`, a
-# function or a block — that answers once the plugs have let the request
-# through; a plug that answers ends it there. A **live** route is a
+# function or a block — that responds once the plugs have let the request
+# through; a plug that responds ends it there. A **live** route is a
 # WebSocket behind the same plugs: a plug that refuses the request refuses
 # the socket.
 #
@@ -177,7 +177,7 @@ make Router do
     end
   }.uniq.sort
 
-  # Answers a request without a server: for specs, and for nothing else. The
+  # Handles a request without a server: for specs, and for nothing else. The
   # matching here is this module's own and simpler than the server's.
   foul call(request: WebRequest) -> WebRequest do
     match this.table.find { |flat| flat.socket.none? && flat.verb == request.verb && Metro.Path.define(flat.path).captured(request.path).set? } do
@@ -239,17 +239,17 @@ private do
   end
 
   # The plugs in turn, then the action — or the file — unless one of the
-  # plugs answered. Something raised anywhere in it is a 500, and is said.
+  # plugs responded. Something raised anywhere in it is a 500, and is said.
   foul ran(flat: Flat, request: WebRequest) -> WebRequest do
     let passed = flat.plugs.reduce(request) { |current, plug| current.sent? then current else plug(current) }
     return passed if passed.sent?
 
     match flat.action do
       Just(action) => do
-        let answer = action(passed)
-        return answer if answer.sent?
+        let response = action(passed)
+        return response if response.sent?
         IO.printError("Metro: ${flat.verb} ${flat.path} did not write a response\n")
-        return answer.plain(500, "Internal Server Error")
+        return response.plain(500, "Internal Server Error")
       end
       None => return Metro.Static.within(passed, flat.directory, passed.captures.get("path").or(""))
     end
@@ -267,8 +267,8 @@ private do
       match flat.socket do
         None => written(measured(flat, request))
         Just(handler) => do
-          # The plugs decide before the socket opens: one that answers has
-          # refused it, and its answer is what the browser gets.
+          # The plugs decide before the socket opens: one that responds has
+          # refused it, and its response is what the browser gets.
           let passed = flat.plugs.reduce(request) { |current, plug| current.sent? then current else plug(current) }
           passed.sent? then written(passed) else WebSocket.upgrade(incoming, do |handshake| Accept(do |socket| handler(passed, socket) end, Headers.empty, None) end)
         end
@@ -285,14 +285,14 @@ private do
     Metro.Logger.started(label)
     let before = Harmat.Database.tally()
     let started = Metro.Clock.microseconds()
-    let answer = Harmat.Database.cache { ran(flat, request) }
+    let response = Harmat.Database.cache { ran(flat, request) }
     Metro.Logger.completed(Metro.Log.Summary {
       label: label,
-      status: Just(answer.code),
+      status: Just(response.code),
       micros: Metro.Clock.microseconds() - started,
       database: Harmat.Database.tally().since(before)
     })
-    return answer
+    return response
   end
 
   foul written(request: WebRequest) -> Net.HTTP.Response<Binary> =Net.HTTP.Response.binary(request.code, request.payload, request.outgoing)

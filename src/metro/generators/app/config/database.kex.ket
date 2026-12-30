@@ -17,6 +17,14 @@ module Config.Database
 
 let SQLITE_DRIVER = "/opt/homebrew/lib/libsqlite3odbc.dylib"
 
+# Opens the database, or says why it cannot. Its migrations are not run yet.
+foul open -> Result<Harmat.Store.Store, String> = openAt(dsn().try)
+
+# Opens the database a connection string names, as a spec does with its own.
+foul openAt(address: String) -> Result<Harmat.Store.Store, String> do
+  return Harmat.Store.open(address, tables: DB.Schema.tables, migrations: DB.Migrations.all)
+end
+
 # The connection string, or why there is none.
 dsn : Result<String, String>
 foul dsn do

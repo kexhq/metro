@@ -5,14 +5,14 @@ module Metro.Log do
   record Summary do
     # "GET /acmecorp", or "live message-send".
     label : String
-    # The status a request was answered with; `None` for a live event.
+    # The status of the response; `None` for a live event.
     status : Integer? = None
     # How long all of it took, in microseconds.
     micros : Integer
     # Where the time went, by part, in microseconds: ("Step", 8100) and
     # ("Render", 15300) for a live event. The database is not one of them.
     parts : [(String, Integer)] = []
-    # What it asked of the database.
+    # What it sent to the database.
     database : Harmat.Database.Tally
   end
 
@@ -43,8 +43,8 @@ module Metro.Log do
       .or("")
     let database = summary.database
     # As Rails counts them: the cached ones are queries too.
-    let asked = database.sent + database.cached
-    let queries = asked == 1 then "1 query" else "${asked} queries"
+    let total = database.sent + database.cached
+    let queries = total == 1 then "1 query" else "${total} queries"
     let cached = database.cached == 0 then "" else ", ${database.cached} cached"
     let parts = summary.parts.map do |part|
       match part do

@@ -1,77 +1,65 @@
 ---
 params: [app: String, title: String]
 ---
-# Registration, sign-in and sign-out: everything about who someone is, short
-# of HTTP. The routes turn what these return into cookies and redirects.
+# Registration, sign-in and sign-out, short of HTTP: the controllers turn what
+# these return into cookies and pages.
 #
 # A session is a random token in the browser and its digest in the database
-# (`Metro.Auth.Token`), good for `LIFETIME` seconds. Passwords are stored as
-# `Metro.Auth.Password` lines, hashed in the calling process: a hash takes long
-# enough that doing it in the database's would hold up everyone else.
+# (`Metro.Auth.Token`). A password is stored as a `Metro.Auth.Password` line.
 module App.Services.Authentication
 
 using DB.Repositories.Sessions, as: Sessions
 using DB.Repositories.Users, as: Users
 using App.Models.User, only: [User]
 
-# How long a sign-in lasts: thirty days.
+# How long a sign-in lasts, in seconds: thirty days.
 let LIFETIME = 2592000
 
-# What is said for every failed sign-in, whichever half was wrong.
+# What is said for every refused sign-in, whichever half was wrong.
 let REFUSED = "That email and password do not match an account."
 
 # Creates an account and signs it in. The session token, or what was wrong.
-register : String -> String -> Result<String, [String]>
-foul register(email, password) do
+foul register(email: String, password: String) -> Result<String, [String]> do
   let problems = App.Forms.Credentials.problems(email, password)
   return Error(problems) if !problems.empty?
 
-  let address = App.Forms.Credentials.normalized(email)
-  match Users.credentials(address) do
-    Error(reason) => broken("register", reason)
-    Ok(Just(_)) => Error(["An account with that email already exists. Sign in instead."])
-    Ok(None) => enrolled(User { id: Metro.Id.generate(prefix: "u"), email: address }, password)
+  let user = User { id: Metro.Id.generate(prefix: "u"), email: App.Forms.Credentials.normalized(email) }
+  match Users.findWithPassword(user.email) do
+    Ok(Just(_)) => return Error(["An account with that email already exists. Sign in instead."])
+    Ok(None) => ()
+    Error(reason) => return fail("register", reason)
+  end
+  match Users.create(user, Metro.Auth.Password.hashed(password)) do
+    Ok(_) => return createSession(user)
+    Error(reason) => return fail("register", reason)
   end
 end
 
-# Signs in. The session token, or `REFUSED` — the same words and about the
-# same time whether the email is unknown or the password wrong.
-signIn : String -> String -> Result<String, [String]>
-foul signIn(email, password) do
-  match Users.credentials(App.Forms.Credentials.normalized(email)) do
-    Error(reason) => broken("sign in", reason)
+# Signs in. The session token, or `REFUSED`: the same words, after about the
+# same time, whether the email is unknown or the password wrong.
+foul signIn(email: String, password: String) -> Result<String, [String]> do
+  match Users.findWithPassword(App.Forms.Credentials.normalized(email)) do
+    Ok(Just((user, stored))) => do
+      return Error([REFUSED]) if !Metro.Auth.Password.matches?(password, stored)
+      return createSession(user)
+    end
     Ok(None) => do
       Metro.Auth.Password.wasted(password)
       return Error([REFUSED])
     end
-    Ok(Just((user, stored))) => Metro.Auth.Password.matches?(password, stored) then admitted(user.id) else Error([REFUSED])
+    Error(reason) => return fail("sign in", reason)
   end
 end
 
-# Who a session token belongs to, if it is a live session. An expired one is
-# deleted on sight.
-current : String? -> User?
-foul current(None) = None
-foul current(Just(token)) do
-  let digest = Metro.Auth.Token.digest(token)
-  match Sessions.holder(digest) do
-    Ok(Just((userId, expiresAt))) => do
-      if expiresAt <= now()
-        Sessions.revoke(digest)
-        return None
-      end
-      match Users.member(userId) do
-        Ok(found) => found
-        Error(reason) => do
-          broken("session", reason)
-          None
-        end
-      end
-    end
-    Ok(None) => None
+# Who a session token belongs to, if its session is still good.
+findUser : String? -> User?
+foul findUser(None) = None
+foul findUser(Just(token)) do
+  match findSessionUser(Metro.Auth.Token.digest(token)) do
+    Ok(user) => return user
     Error(reason) => do
-      broken("session", reason)
-      None
+      IO.printError("session: ${reason}")
+      return None
     end
   end
 end
@@ -80,34 +68,32 @@ end
 signOut : String? -> Void
 foul signOut(None) = ()
 foul signOut(Just(token)) do
-  Sessions.revoke(Metro.Auth.Token.digest(token))
+  Sessions.delete(Metro.Auth.Token.digest(token))
   return ()
 end
 
 private do
-  # Stores the account and signs it in.
-  foul enrolled(user: User, password: String) -> Result<String, [String]> do
-    match Users.enroll(user, Metro.Auth.Password.hashed(password)) do
-      Error(reason) => broken("register", reason)
-      Ok(_) => admitted(user.id)
+  foul findSessionUser(digest: String) -> Result<User?, String> do
+    match Sessions.findUserId(digest, Metro.Clock.seconds()).try do
+      Just(id) => return Users.find(id)
+      None => return Ok(None)
     end
   end
 
-  foul now() -> Integer do
-    return Metro.Clock.seconds()
-  end
-
-  foul admitted(userId: String) -> Result<String, [String]> do
+  # Signs a user in: a new token, once its digest is stored.
+  foul createSession(user: User) -> Result<String, [String]> do
     let token = Metro.Auth.Token.fresh()
-    match Sessions.admit(Metro.Auth.Token.digest(token), userId, now() + LIFETIME) do
-      Ok(_) => Ok(token)
-      Error(reason) => broken("sign in", reason)
+    let now = Metro.Clock.seconds()
+    Sessions.deleteExpired(now)
+    match Sessions.create(Metro.Auth.Token.digest(token), user.id, now + LIFETIME) do
+      Ok(_) => return Ok(token)
+      Error(reason) => return fail("sign in", reason)
     end
   end
 
   # The database failed. Why goes to the server's log and not to the browser,
   # since it can name tables and columns.
-  foul broken(doing: String, reason: String) -> Result<String, [String]> do
+  foul fail(doing: String, reason: String) -> Result<String, [String]> do
     IO.printError("${doing}: ${reason}")
     return Error(["Something went wrong on our side. Please try again."])
   end

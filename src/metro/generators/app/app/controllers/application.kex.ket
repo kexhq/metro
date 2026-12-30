@@ -36,13 +36,13 @@ page : WebRequest -> Integer -> String -> WebRequest
 foul page(request, status, markup) = request.html(status, Metro.Assets.marked(markup, "public", ["/app.css"]))
 
 # Who a request's session cookie says is asking.
-visitor : WebRequest -> User?
-foul visitor(request) = App.Services.Authentication.current(request.cookie(COOKIE))
+currentUser : WebRequest -> User?
+foul currentUser(request) = App.Services.Authentication.findUser(request.cookie(COOKIE))
 
 # Lets a signed-in request through, noting who it is; sends anyone else to
 # sign in.
 foul signedIn() -> Plug = plug do |request|
-  match visitor(request) do
+  match currentUser(request) do
     Just(user) => request.assign(:user, user)
     None => request.redirect("/signin")
   end
@@ -50,5 +50,5 @@ end
 
 # The reverse, for the sign-in and registration pages.
 foul signedOut() -> Plug = plug do |request|
-  visitor(request).set? then request.redirect("/") else request
+  currentUser(request).set? then request.redirect("/") else request
 end

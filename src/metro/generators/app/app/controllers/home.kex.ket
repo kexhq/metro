@@ -15,12 +15,12 @@ end
 
 # A tab's socket: events in, markup out, until it closes. A person's tabs
 # are one group: what one changes, the others are told of.
-joined : WebRequest -> Net.HTTP.WebSocket.Connection -> Void
-foul joined(request, socket) do
+connect : WebRequest -> Net.HTTP.WebSocket.Connection -> Void
+foul connect(request, socket) do
   let user = userFor(request)
   Metro.Live.Socket.attached(
     socket, hubFor(request), user.id, App.Live.Tab.Tab {},
-    do |tab, event| App.Live.Home.handled(tab, event) end,
+    do |tab, event| App.Live.Home.handleEvent(tab, event) end,
     do |tab| App.Live.Home.markup(user, tab) end
   )
 end

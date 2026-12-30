@@ -6,7 +6,7 @@
 # from state to markup. `attached` runs them against a socket: render once,
 # then for every event the browser sends, step and render again. Each
 # render, and each step with the render after it, is one
-# `Harmat.Database.cache`: a query asked twice in it is sent once.
+# `Harmat.Database.cache`: a query made twice in it is sent once.
 #
 # The wire is text both ways (src/metro/live/live.js is the other end):
 #
@@ -53,17 +53,17 @@ let repeated(entries, name) = entries.into { |entry|
 named : [(String, String?)] -> String
 let named(entries) = field(entries, "event")
 
-# What part of an application answers an event: the first word of its name,
+# What part of an application handles an event: the first word of its name,
 # "bot" for "bot-create". An application routes events by it, and each part
-# answers its own by their whole names.
+# handles its own by their whole names.
 resource : String -> String
 let resource(name) = name.split("-").first.or("")
 
-# What a step answers when nothing other tabs show has changed.
+# What a step returns when nothing other tabs show has changed.
 unchanged : S -> (S, Bool)
 let unchanged(state) = (state, false)
 
-# What a step answers when it changed something other tabs show: they are
+# What a step returns when it changed something other tabs show: they are
 # told to ask again.
 changed : S -> (S, Bool)
 let changed(state) = (state, true)

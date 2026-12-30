@@ -3,7 +3,7 @@
 #
 # The hub does not render for anyone: a tab's markup depends on its own
 # `Tab`, which only its own handler has. So the hub sends one word,
-# "stale", and the browser answers by asking its handler for a fresh render.
+# "stale", and the browser reacts by asking its handler for a fresh render.
 module Metro.Live.Hub
 
 using Net.HTTP.WebSocket, only: [Connection, TextMessage]
