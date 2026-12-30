@@ -8,6 +8,8 @@
 # Needs what an application needs: a SQLite ODBC driver (SQLITE_DRIVER names
 # it when it is not where Homebrew puts it), and on an Erlang without its ODBC
 # port program, a C compiler and the unixODBC headers to build one.
+# TEY_GENERATE_FLAGS is passed on to `tey generate`: --unconfined where Tey has no
+# sandbox to run a plugin in, which is everywhere but macOS.
 set -eu
 
 metro=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -37,7 +39,7 @@ mkdir -p "$work/generated/chat"
   printf '  tey("metro", path: "%s")\nend\n' "$metro" >> package.kex.new
   mv package.kex.new package.kex
   tey install --approve-plugins
-  tey generate metro:app --force
+  tey generate metro:app --force ${TEY_GENERATE_FLAGS:-}
 ) > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "tey generate metro:app failed"; }
 for folder in app config db public spec src; do
   diff -r "$app/$folder" "$work/generated/chat/$folder" >&2 || fail "tey generate metro:app and tey new-app differ in $folder/"
@@ -48,7 +50,7 @@ tey test
 if [ -n "${CHECK_BROWSER:-}" ]; then tey test:browser; fi
 
 # The next migration: generated, given a column, run, undone and run again.
-tey generate harmat:migration --name add_nickname --force
+tey generate harmat:migration --name add_nickname --force ${TEY_GENERATE_FLAGS:-}
 migration=db/migrate/N0003_add_nickname.kex
 grep -q "N0003AddNickname.change" db/migrations.kex || fail "the generated migration is not in db/migrations.kex"
 column='t.text(:nickname, default: "")'
