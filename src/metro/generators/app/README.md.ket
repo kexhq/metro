@@ -241,3 +241,9 @@ tey server
 
 Put a proxy with HTTPS in front of it that sets `X-Forwarded-Proto: https`, so
 that the session cookie is only sent over HTTPS.
+
+---
+
+Made with
+
+<a href="https://github.com/kexhq/metro"><img src="https://raw.githubusercontent.com/kexhq/metro/main/src/metro/wordmark.svg" height="40" alt="Metro"></a>
