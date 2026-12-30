@@ -4,13 +4,12 @@ params: [app: String, title: String]
 # <%= title %>
 
 A web application in [Kex](https://github.com/kexhq/kex), made with
-[Metro](https://github.com/kexhq/metro). People can register, sign in and sign
-out, and the home page is live: the server renders it and keeps it current over
-a WebSocket.
+[Metro](https://github.com/kexhq/metro). Supports user registration, sign in and sign
+out out of the box. Rendering is done through a WebSocket.
 
 ## Getting started
 
-The database is reached through ODBC, which each machine needs once:
+To setup the database, you will have to install ODBC like this:
 
 ```sh
 # macOS
@@ -21,15 +20,15 @@ apt install unixodbc-dev libsqliteodbc gcc curl
 export SQLITE_DRIVER=SQLite3     # what Debian calls the driver
 ```
 
-Then, in this folder:
+Then, in the project's folder, run:
 
 ```sh
 tey install
 tey server
 ```
 
-Open <http://localhost:4000> and register. The database is a file,
-`db/development.sqlite3`, made and migrated when the server starts.
+Now you can open <http://localhost:4000> and register. The database is an SQLite file,
+`db/development.sqlite3`. Migrations run automatically when the server starts.
 
 ## Commands
 
@@ -78,11 +77,10 @@ requests, finds the route and keeps live pages connected.
 [Harmat](https://github.com/kexhq/harmat) is the database layer. The rest is in
 this folder and yours to change.
 
-### A request, from address to page
-
-1. `config/routes.kex` finds the address. `get("/home", ~show)` says that
+### A request lifecycle
+1. `config/routes.kex` finds the address. `get("/home", ~show)` defines that
    `GET /home` is the action `show`.
-2. The route's **pipelines** run first. Each is a list of plugs, functions that
+2. The route's **pipelines** run first. Each is a list of `plugs`, functions that
    can add something to the request or respond to it themselves. `:members` holds
    `signedIn`, which looks up the user, or redirects to `/signin`.
 3. The **action**, in `app/controllers/`, takes the request and gives it back
@@ -130,9 +128,8 @@ using App.Controllers.About, only: [about]
 get("/about", ~about)
 ```
 
-Outside the `scope` blocks everyone can open it. Inside the one with `:members`,
-only people who are signed in can. For a page with more to it, write a template
-as `app/views/home/index.html.ket` does.
+Pages outside the `scope` blocks are public and every user can open them. Inside the one with `:members`,
+only people who are signed in can. 
 
 ### Change the live page
 
