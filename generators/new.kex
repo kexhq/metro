@@ -11,7 +11,7 @@ using Metro.Generators.App, only: [Sources]
 let flag(args: [String], name: String) -> String do
   match args.findIndex { |arg| arg == name } do
     Just(index) => args.at(index + 1).or("")
-    None => ""
+    None        => ""
   end
 end
 

@@ -1,9 +1,9 @@
 ---
 params: [app: String, title: String]
 ---
-/with Harmat.Connection = DB.Store.StoreConnection { store: DB.Store.started(Config.Database.dsn.try).try }
+/with Harmat.Connection = Config.Database.open.try
 # Works around a bug in Kex 0.4.1 and older (kexhq/kex#1696): a query for a
-# record, such as `all(as: User)`, answers "not a record type" until
+# record, such as `all(as: User)`, fails with "not a record type" until
 # the module that declares the record is loaded. This loads every module in
 # app/models; a file's name, capitalized, has to be its module's. Remove it
 # once package.kex requires a Kex with the fix.

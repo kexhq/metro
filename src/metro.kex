@@ -18,6 +18,7 @@
 #   Metro.Id             ids for rows, and serial numbers for tabs
 #   Metro.TimeZones      the names of the world's time zones
 #   Metro.Storage        uploaded files, kept in a folder or elsewhere
+#   Metro.Welcome        the first page, until an application has its own
 #
 # Requests are routed by `Metro.Router`, on Kex's `Net.HTTP`. README.md is
 # the guide.
@@ -36,4 +37,5 @@ module Metro do
   export Metro.Id
   export Metro.TimeZones
   export Metro.Storage
+  export Metro.Welcome
 end

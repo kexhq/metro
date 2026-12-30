@@ -2,12 +2,12 @@ using Metro.Html, as: Html
 
 describe("Metro.Html") do
   it("renders an element with its children, collected from the block") do
-    let page = Html.div({"class": "message"}) do
+    let page = Html.div({ "class": "message" }) do
       Html.strong({}) do
         Html.text("hi")
       end
       Html.text(" ")
-      Html.a({"href": "https://kex.dev"}) do
+      Html.a({ "href": "https://kex.dev" }) do
         Html.text("kex")
       end
     end
@@ -16,11 +16,11 @@ describe("Metro.Html") do
 
   it("renders a void element with no closing tag") do
     Assert.equal(Html.render(Html.hr({})), "<hr>")
-    Assert.equal(Html.render(Html.input({"name": "f0", "type": "text"})), "<input name=\"f0\" type=\"text\">")
+    Assert.equal(Html.render(Html.input({ "name": "f0", "type": "text" })), "<input name=\"f0\" type=\"text\">")
   end
 
   it("escapes text and attribute values, and never anything else") do
-    let page = Html.p({"title": "a<b>"}) do
+    let page = Html.p({ "title": "a<b>" }) do
       Html.text("a<b> & c")
     end
     Assert.equal(Html.render(page), "<p title=\"a&lt;b&gt;\">a&lt;b&gt; &amp; c</p>")
@@ -41,7 +41,7 @@ describe("Metro.Html") do
 
   it("allows an element with no children, the block left out") do
     Assert.equal(Html.render(Html.div({})), "<div></div>")
-    Assert.equal(Html.render(Html.div({"class": "x"})), "<div class=\"x\"></div>")
+    Assert.equal(Html.render(Html.div({ "class": "x" })), "<div class=\"x\"></div>")
   end
 
   it("builds a page with a scoped using, names unqualified") do
@@ -52,7 +52,7 @@ describe("Metro.Html") do
         end
         body do
           h1 { text("Hello, world") }
-          img({"src": "https://example.com/logo.png", "alt": "Logo"})
+          img({ "src": "https://example.com/logo.png", "alt": "Logo" })
         end
       end
     end

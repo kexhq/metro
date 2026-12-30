@@ -16,39 +16,42 @@ describe("<%= title %>") do
   end
 
   it("registers, signs in and out") do
-    let file = "db/spec_${Metro.Clock.milliseconds()}.sqlite3"
-    let store = DB.Store.started(Config.Database.sqlite(file)).try
-    DB.Store.migrate(store).try
-    with Harmat.Connection = DB.Store.StoreConnection { store: store } do
-      let site = Config.Routes.routes(Process.spawn(Metro.Live.Hub.Hub {}))
+    let store = Config.Database.openAt(Config.Database.sqlite(":memory:")).try
+    store.migrate.try
+    with Harmat.Connection = store do
+      let site = Config.Routes.routes
       Assert.truthy(site.table.count > 0)
+      Assert.equal(site.call(Metro.WebRequest.build("GET", "/")).code, 200)
       # Over HTTP: nobody signed in is sent to sign in, and can.
-      Assert.equal(site.call(Metro.WebRequest.asked("GET", "/")).outgoing.get("Location"), Just("/signin"))
-      Assert.equal(site.call(Metro.WebRequest.asked("GET", "/signin")).code, 200)
-      Assert.equal(site.call(Metro.WebRequest.asked("POST", "/signin", [("Host", "app.test"), ("Origin", "http://evil.example")], "")).code, 403)
+      Assert.equal(site.call(Metro.WebRequest.build("GET", "/home")).outgoing.get("Location"), Just("/signin"))
+      Assert.equal(site.call(Metro.WebRequest.build("GET", "/signin")).code, 200)
+      Assert.equal(site.call(Metro.WebRequest.build("POST", "/signin", [("Host", "app.test"), ("Origin", "http://evil.example")], "")).code, 403)
       let here = [("Host", "app.test"), ("Origin", "http://app.test")]
-      let registered = site.call(Metro.WebRequest.asked("POST", "/register", here, "email=bob%40example.com&password=correct+horse+battery"))
-      Assert.equal(registered.outgoing.get("Location"), Just("/"))
+      let registered = site.call(Metro.WebRequest.build("POST", "/register", here, "email=bob%40example.com&password=correct+horse+battery"))
+      Assert.equal(registered.outgoing.get("Location"), Just("/home"))
 
       Assert.truthy(App.Services.Authentication.register("ada", "short").error?)
       let token = App.Services.Authentication.register("Ada@Example.com", "correct horse battery").try
-      let ada : User = App.Services.Authentication.current(Just(token)).try
+      let ada : User = App.Services.Authentication.findUser(Just(token)).try
       Assert.equal(ada.email, "ada@example.com")
       Assert.truthy(App.Services.Authentication.register("ada@example.com", "correct horse battery").error?)
       Assert.truthy(App.Services.Authentication.signIn("ada@example.com", "wrong password!").error?)
 
       let again = App.Services.Authentication.signIn("ada@example.com", "correct horse battery").try
       App.Services.Authentication.signOut(Just(again))
-      Assert.equal(App.Services.Authentication.current(Just(again)), None)
-      Assert.truthy(App.Services.Authentication.current(Just(token)).set?)
+      Assert.equal(App.Services.Authentication.findUser(Just(again)), None)
+      Assert.truthy(App.Services.Authentication.findUser(Just(token)).set?)
+
+      let old = Metro.Auth.Token.fresh
+      DB.Repositories.Sessions.create(Metro.Auth.Token.digest(old), ada.id, Metro.Clock.seconds - 1).try
+      Assert.equal(App.Services.Authentication.findUser(Just(old)), None)
     end
-    FS.File.delete(file)
   end
 
   it("renders the home page and steps it") do
     let user = User { id: "u1", email: "ada@example.com" }
     Assert.truthy(App.Live.Home.markup(user, Tab {}).contains?("ada@example.com"))
-    let (pressed, changed?) = App.Live.Home.handled(Tab {}, [("event", Just("press"))])
+    let (pressed, changed?) = App.Live.Home.handleEvent(Tab {}, [("event", Just("press"))])
     Assert.equal(pressed.presses, 1)
     Assert.falsy(changed?)
   end

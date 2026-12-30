@@ -17,13 +17,13 @@ module Metro.Generators.App
 # releases this Metro was made with. spec/generator.spec.kex holds them to
 # package.kex.
 record Sources do
-  metro : String = `git: "https://github.com/kexhq/metro", tag: "v0.2.1"`
-  harmat : String = `git: "https://github.com/kexhq/harmat", tag: "v0.4.0"`
+  metro       : String = `git: "https://github.com/kexhq/metro", tag: "v0.3.0"`
+  harmat      : String = `git: "https://github.com/kexhq/harmat", tag: "v0.5.0"`
   shakespeare : String = `git: "https://github.com/kexhq/shakespeare", tag: "v0.1.1"`
 end
 
 # A dependency from another place: the main branch of a git address.
-let branchOf(address: String) -> String = `git: "` + address + `", branch: "main"`
+let branchOf(address: String) -> String = $`git: "${address}", branch: "main"`
 
 # Said once the files are written.
 let NEXT_STEPS = `
@@ -43,24 +43,20 @@ tey test:browser needs Chrome or Chromium.
 # Whether a name can be an application's: lower-case letters, digits and
 # underscores, starting with a letter — it becomes a package name and a
 # cookie name.
-valid? : String -> Bool
-let valid?(name) do
+let valid?(name: String) -> Bool do
   let allowed = name.chars.all? { |char| char.lower? || char.digit? || "${char}" == "_" }
-  !name.empty? && allowed && name.chars.first.map { |char| char.lower? }.or(false)
+  !name.empty? && allowed && name.chars.first.map(&.lower?).or(false)
 end
 
 # `chat_room` as a title: "ChatRoom".
-titled : String -> String
-let titled(name) = name.split("_").map { |part| part.capitalize }.join("")
+let titled(name: String) -> String
+  = name.split("_").map(&.capitalize).join("")
 
 # Every file of a new application named `name`, as (path, content).
-files : String -> Sources -> [(String, String)]
-let files(name, sources) do
+let files(name: String, sources: Sources) -> [(String, String)] do
   let title = titled(name)
   let manifest = Template.text(Kex.embed("app/package.kex.ket"))
-  let written = templates().map { |template|
-    match template do (path, render) => (path, render(name, title)) end
-  }
+  let written = templates.map { |(path, render)| (path, render(name, title)) }
   written + [("package.kex", manifest(name, title, sources.harmat, sources.metro, sources.shakespeare))]
 end
 
@@ -69,8 +65,7 @@ private do
   # written from — a `.ket` beside this module, handed the application's
   # name as it is and as a title ("chat_room", "ChatRoom"). package.kex is
   # not among them: it is told where the dependencies come from as well.
-  templates : [(String, String -> String -> String)]
-  let templates = [
+  let templates -> [(String, String -> String -> String)] = [
     (".dockerignore", Template.text(Kex.embed("app/.dockerignore.ket"))),
     (".gitignore", Template.text(Kex.embed("app/.gitignore.ket"))),
     ("Dockerfile", Template.text(Kex.embed("app/Dockerfile.ket"))),
@@ -90,7 +85,6 @@ private do
     ("app/views/home/index.html.ket", Template.text(Kex.embed("app/app/views/home/index.html.ket.ket"))),
     ("app/views/layouts/application.html.ket", Template.text(Kex.embed("app/app/views/layouts/application.html.ket.ket"))),
     ("app/views/layouts/auth.html.ket", Template.text(Kex.embed("app/app/views/layouts/auth.html.ket.ket"))),
-    ("script/database.sh", Template.text(Kex.embed("app/script/database.sh.ket"))),
     ("config/console.init", Template.text(Kex.embed("app/config/console.init.ket"))),
     ("config/database.kex", Template.text(Kex.embed("app/config/database.kex.ket"))),
     ("config/routes.kex", Template.text(Kex.embed("app/config/routes.kex.ket"))),
@@ -103,9 +97,9 @@ private do
     ("db/schema.kex", Template.text(Kex.embed("app/db/schema.kex.ket"))),
     ("db/schema/sessions.kex", Template.text(Kex.embed("app/db/schema/sessions.kex.ket"))),
     ("db/schema/users.kex", Template.text(Kex.embed("app/db/schema/users.kex.ket"))),
-    ("db/store.kex", Template.text(Kex.embed("app/db/store.kex.ket"))),
     ("main.kex", Template.text(Kex.embed("app/main.kex.ket"))),
     ("public/app.css", Template.text(Kex.embed("app/public/app.css.ket"))),
+    ("script/database.sh", Template.text(Kex.embed("app/script/database.sh.ket"))),
     ("script/setup-odbc.sh", Template.text(Kex.embed("app/script/setup-odbc.sh.ket"))),
     ("spec/app.spec.kex", Template.text(Kex.embed("app/spec/app.spec.kex.ket"))),
     ("spec/browser/app.spec.kex", Template.text(Kex.embed("app/spec/browser/app.spec.kex.ket"))),

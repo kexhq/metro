@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "workspace": {"members": {"metro": "."}, "manifest_fingerprint": "3f7c6f136c11c9949d2fdc12f00512c9c4961d0832c11c976ae4e60dd6b43558"},
+  "workspace": {"members": {"metro": "."}, "manifest_fingerprint": "845d7acf4d4557e7eea6c0c716b0af294a38753417d7e8124eb76b6b19d180c9"},
   "toolchain": {"kex": "0.4.1", "kex_requirement": ">= 0.4.0", "otp": 29, "otp_requirement": ""},
   "packages": {
-    "harmat": {"version": "0.4.0", "source": "git", "git": "https://github.com/kexhq/harmat", "resolved": "v0.4.0", "commit": "5f8542361bb3b31847ad8d5d55bb0801ca7f703a", "subdir": ".", "path": "", "sha256": "14dca071cfe14e430c21ae4c333dc399a29a255c1e59407f92cdf89e7e065991", "groups": [], "dependencies": [], "plugins": {"harmat": "e814519349d9bc6158e6dea50d58aa87d068450254e48daca770411ef2de9949"}, "workspace": false},
-    "metro": {"version": "0.2.1", "source": "workspace", "git": "", "resolved": "", "commit": "", "subdir": "", "path": ".", "sha256": "", "groups": [], "dependencies": ["harmat"], "plugins": {"metro": "24dec164236925c6876de7909ea1933fcb7f57a699e725b6eb894bbfe90c51b8"}, "workspace": true}
+    "harmat": {"version": "0.5.0", "source": "git", "git": "https://github.com/kexhq/harmat", "resolved": "refs/tags/v0.5.0", "commit": "d7f3f27b5f0d32aa8a9a8ae246941f5a61641843", "subdir": ".", "path": "", "sha256": "f9ba54f79bce61da01f441fd4e186c53ba7b1f594de1774e9bbec525480c3422", "groups": [], "dependencies": [], "plugins": {"harmat": "e814519349d9bc6158e6dea50d58aa87d068450254e48daca770411ef2de9949"}, "workspace": false},
+    "metro": {"version": "0.3.0", "source": "workspace", "git": "", "resolved": "", "commit": "", "subdir": "", "path": ".", "sha256": "", "groups": [], "dependencies": ["harmat"], "plugins": {"metro": "24dec164236925c6876de7909ea1933fcb7f57a699e725b6eb894bbfe90c51b8"}, "workspace": true}
   },
   "plugins": {"approvals": {"harmat": "e814519349d9bc6158e6dea50d58aa87d068450254e48daca770411ef2de9949"}}
 }

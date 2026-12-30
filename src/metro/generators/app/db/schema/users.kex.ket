@@ -5,14 +5,14 @@ params: [app: String, title: String]
 # password.
 module DB.Schema.Users
 
-let definition = Harmat.Table.define :users do |t|
+let table = Harmat.Table.define :users do |t|
   t.text(:id, primaryKey: true)
   t.text(:email)
   t.text(:password_hash)
   t.text(:created_at)
 end
 
-let id = definition.textColumn(:id)
-let email = definition.textColumn(:email)
-let passwordHash = definition.textColumn(:password_hash)
-let createdAt = definition.textColumn(:created_at)
+let id           = table.textColumn(:id)
+let email        = table.textColumn(:email)
+let passwordHash = table.textColumn(:password_hash)
+let createdAt    = table.textColumn(:created_at)

@@ -11,7 +11,7 @@ package "<%= app %>" do
   # DB.* in db/. A folder added later (lib/, say) is added here too.
   target("<%= app %>", entrypoint: "main.kex", default: true)
   sources(["app", "config", "db"])
-  # `tey console` enters these first: queries answered by this environment's
+  # `tey console` enters these first: queries go to this environment's
   # database.
   console(init: "config/console.init")
 

@@ -1,6 +1,6 @@
 # Metro.Logger — told when each request, and each event of a live page,
 # starts and when it is done: how long it took, where the time went, and
-# what it asked of the database. Outside any `with` nobody is told; a
+# what it sent to the database. Outside any `with` nobody is told; a
 # program that wants to see it, as Rails shows it in development, installs
 # a logger where it serves:
 #

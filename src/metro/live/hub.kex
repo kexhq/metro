@@ -3,15 +3,15 @@
 #
 # The hub does not render for anyone: a tab's markup depends on its own
 # `Tab`, which only its own handler has. So the hub sends one word,
-# "stale", and the browser answers by asking its handler for a fresh render.
+# "stale", and the browser reacts by asking its handler for a fresh render.
 module Metro.Live.Hub
 
 using Net.HTTP.WebSocket, only: [Connection, TextMessage]
 
 # A tab's socket, and the group it belongs to: tabs showing the same data.
 record Seat do
-  group : String
-  socket : Net.HTTP.WebSocket.Connection
+  group  : String
+  socket : Connection
 end
 
 record Hub do
@@ -22,8 +22,8 @@ end
 let STALE = "stale"
 
 serving Hub do
-  async slot joined(tab: String, group: String, socket: Net.HTTP.WebSocket.Connection) do
-    new.tabs = @tabs.put(tab, Seat { group: group, socket: socket })
+  async slot joined(tab: String, group: String, socket: Connection) do
+    new.tabs = @tabs.put(tab, Seat { group, socket })
   end
 
   async slot left(tab: String) do

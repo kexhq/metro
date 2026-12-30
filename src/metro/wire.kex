@@ -6,41 +6,35 @@
 # needs of that one is asked for here.
 module Metro.Wire
 
-using Net.HTTP, only: [Request, Headers]
+using Net.HTTP, only: [Headers, Request]
 
 # A request with its body read, as `Net.HTTP` gives it to a route.
 record Incoming do
   raw : Request<Binary>
 end
 
-received : Request<Binary> -> Incoming
-let received(raw) = Incoming { raw: raw }
+let received(raw: Request<Binary>) -> Incoming = Incoming { raw }
 
-verbOf : Incoming -> String
-let verbOf(incoming) = incoming.raw.method
+let verbOf(incoming: Incoming) -> String = incoming.raw.method
 
 # The address asked for, with its query string.
-addressOf : Incoming -> String
-let addressOf(incoming) = incoming.raw.target.string
+let addressOf(incoming: Incoming) -> String = incoming.raw.target.string
 
-headerOf : Incoming -> String -> String?
-let headerOf(incoming, name) = incoming.raw.headers.get(name)
+let headerOf(incoming: Incoming, name: String) -> String?
+  = incoming.raw.headers.get(name)
 
 # The body as text; "" when it is not text.
-textOf : Incoming -> String
-let textOf(incoming) = incoming.raw.body.to(String).or("")
+let textOf(incoming: Incoming) -> String = incoming.raw.body.to(String).or("")
 
 # The body as it came.
-bytesOf : Incoming -> Binary
-let bytesOf(incoming) = incoming.raw.body
+let bytesOf(incoming: Incoming) -> Binary = incoming.raw.body
 
 # A request made by hand, for specs.
-made : String -> String -> [(String, String)] -> String -> Incoming
-let made(method, address, headers, body) do
+let build(method: String, address: String, headers: [(String, String)], body: String) -> Incoming do
   # "/" always parses: the target of an address that does not.
   let Ok(root) = URI.URI.parse("/")
   Incoming { raw: Request {
-    method: method, target: URI.URI.parse(address).or(root),
+    method, target: URI.URI.parse(address).or(root),
     headers: Headers.from(headers).or(Headers.empty), body: body.to(Binary).or(Binary.empty)
   } }
 end

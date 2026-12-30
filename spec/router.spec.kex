@@ -1,19 +1,22 @@
-using Metro.WebRequest, only: [WebRequest, Plug, plug]
-using Metro.Router, only: [Resource, pipeline, scope, get, post, live, static, resources]
+using Metro.Router, only: [Resource, get, live, pipeline, post, resources, scope, static]
+using Metro.WebRequest, only: [Plug, WebRequest, plug]
 
 module Things do
   foul index(request: WebRequest) -> WebRequest = request.plain("all things")
-  foul show(request: WebRequest) -> WebRequest = request.plain("thing ${request.param("id").or("?")}")
-  foul create(request: WebRequest) -> WebRequest = request.json(201, {"made": request.param("name").or("")})
+  foul show(request: WebRequest) -> WebRequest
+    = request.plain("thing ${request.param("id").or("?")}")
+  foul create(request: WebRequest) -> WebRequest
+    = request.json(201, { "made": request.param("name").or("") })
 
-  foul resource -> Resource = Resource { index: Just(~index), show: Just(~show), create: Just(~create) }
+  foul resource -> Resource
+    = Resource { index: Just(~index), show: Just(~show), create: Just(~create) }
 end
 
 # Lets a request with the right header through, noting who it is.
 let admitted = plug do |request|
   match request.header("X-User") do
     Just(name) => request.assign(:user, name)
-    None => request.plain(401, "Who are you?")
+    None       => request.plain(401, "Who are you?")
   end
 end
 
@@ -53,9 +56,9 @@ foul routes -> Metro.Router.Router do
   end
 end
 
-foul answer(request: WebRequest) -> (Integer, String) do
-  let answered = routes.call(request)
-  (answered.code, answered.payload.to(String).or(""))
+foul respond(request: WebRequest) -> (Integer, String) do
+  let response = routes.call(request)
+  (response.code, response.payload.to(String).or(""))
 end
 
 describe("Metro.Router") do
@@ -71,54 +74,54 @@ describe("Metro.Router") do
     ])
   end
 
-  it("answers a route with its action") do
-    Assert.equal(answer(Metro.WebRequest.asked("GET", "/")), (200, "<h1>home</h1>"))
-    Assert.equal(routes.call(Metro.WebRequest.asked("GET", "/")).outgoing.get("Content-Type"), Just("text/html; charset=utf-8"))
+  it("runs a route's action") do
+    Assert.equal(respond(Metro.WebRequest.build("GET", "/")), (200, "<h1>home</h1>"))
+    Assert.equal(routes.call(Metro.WebRequest.build("GET", "/")).outgoing.get("Content-Type"), Just("text/html; charset=utf-8"))
   end
 
-  it("runs a scope's pipelines first, and stops at a plug that answers") do
-    Assert.equal(answer(Metro.WebRequest.asked("GET", "/app/me")), (401, "Who are you?"))
-    let admittedIn = routes.call(Metro.WebRequest.asked("GET", "/app/me", [("X-User", "ada")], ""))
+  it("runs a scope's pipelines first, and stops at a plug that responds") do
+    Assert.equal(respond(Metro.WebRequest.build("GET", "/app/me")), (401, "Who are you?"))
+    let admittedIn = routes.call(Metro.WebRequest.build("GET", "/app/me", [("X-User", "ada")], ""))
     Assert.equal(admittedIn.payload.to(String).or(""), "you are ada")
     Assert.equal(admittedIn.outgoing.get("X-Stamped"), Just("yes"))
-    Assert.equal(routes.call(Metro.WebRequest.asked("GET", "/")).outgoing.get("X-Stamped"), None)
+    Assert.equal(routes.call(Metro.WebRequest.build("GET", "/")).outgoing.get("X-Stamped"), None)
   end
 
   it("reads params from the path, the query, a form and JSON") do
-    Assert.equal(answer(Metro.WebRequest.asked("GET", "/app/deep/a/and/b", [("X-User", "ada")], "")), (200, "a+b"))
-    Assert.equal(answer(Metro.WebRequest.asked("GET", "/app/things/42", [("X-User", "ada")], "")), (200, "thing 42"))
-    Assert.equal(answer(Metro.WebRequest.asked("POST", "/app/things", [("X-User", "ada")], "name=a+b")), (201, "{\"made\":\"a b\"}"))
-    Assert.equal(answer(Metro.WebRequest.asked("POST", "/app/things", [("X-User", "ada")], "{\"name\": \"json\"}")), (201, "{\"made\":\"json\"}"))
-    Assert.equal(Metro.WebRequest.asked("GET", "/x?q=one+two&r").query("q"), Just("one two"))
+    Assert.equal(respond(Metro.WebRequest.build("GET", "/app/deep/a/and/b", [("X-User", "ada")], "")), (200, "a+b"))
+    Assert.equal(respond(Metro.WebRequest.build("GET", "/app/things/42", [("X-User", "ada")], "")), (200, "thing 42"))
+    Assert.equal(respond(Metro.WebRequest.build("POST", "/app/things", [("X-User", "ada")], "name=a+b")), (201, "{\"made\":\"a b\"}"))
+    Assert.equal(respond(Metro.WebRequest.build("POST", "/app/things", [("X-User", "ada")], "{\"name\": \"json\"}")), (201, "{\"made\":\"json\"}"))
+    Assert.equal(Metro.WebRequest.build("GET", "/x?q=one+two&r").query("q"), Just("one two"))
   end
 
   it("redirects") do
-    let gone = routes.call(Metro.WebRequest.asked("POST", "/app/go", [("X-User", "ada")], ""))
+    let gone = routes.call(Metro.WebRequest.build("POST", "/app/go", [("X-User", "ada")], ""))
     Assert.equal(gone.code, 303)
     Assert.equal(gone.outgoing.get("Location"), Just("/app/me"))
   end
 
   it("takes a named function as an action") do
-    Assert.equal(answer(Metro.WebRequest.asked("GET", "/app/listed", [("X-User", "ada")], "")), (200, "all things"))
+    Assert.equal(respond(Metro.WebRequest.build("GET", "/app/listed", [("X-User", "ada")], "")), (200, "all things"))
   end
 
   it("only offers the actions a resource has") do
-    Assert.equal(answer(Metro.WebRequest.asked("GET", "/app/things", [("X-User", "ada")], "")), (200, "all things"))
-    Assert.equal(routes.call(Metro.WebRequest.asked("DELETE", "/app/things/1", [("X-User", "ada")], "")).code, 404)
+    Assert.equal(respond(Metro.WebRequest.build("GET", "/app/things", [("X-User", "ada")], "")), (200, "all things"))
+    Assert.equal(routes.call(Metro.WebRequest.build("DELETE", "/app/things/1", [("X-User", "ada")], "")).code, 404)
   end
 
-  it("answers 500 for an action that raises, writes nothing, or names no pipeline") do
-    Assert.equal(routes.call(Metro.WebRequest.asked("GET", "/broken")).code, 500)
-    Assert.equal(routes.call(Metro.WebRequest.asked("GET", "/silent")).code, 500)
-    Assert.equal(routes.call(Metro.WebRequest.asked("GET", "/nowhere")).code, 500)
+  it("responds 500 for an action that raises, writes nothing, or names no pipeline") do
+    Assert.equal(routes.call(Metro.WebRequest.build("GET", "/broken")).code, 500)
+    Assert.equal(routes.call(Metro.WebRequest.build("GET", "/silent")).code, 500)
+    Assert.equal(routes.call(Metro.WebRequest.build("GET", "/nowhere")).code, 500)
   end
 
   it("serves files of a folder, and nothing outside it") do
-    let served = routes.call(Metro.WebRequest.asked("GET", "/router.spec.kex"))
+    let served = routes.call(Metro.WebRequest.build("GET", "/router.spec.kex"))
     Assert.equal(served.code, 200)
     Assert.truthy(served.payload.to(String).or("").contains?("describe(\"Metro.Router\")"))
-    Assert.equal(routes.call(Metro.WebRequest.asked("GET", "/../package.kex")).code, 404)
-    Assert.equal(routes.call(Metro.WebRequest.asked("GET", "/no-such-file")).code, 404)
+    Assert.equal(routes.call(Metro.WebRequest.build("GET", "/../package.kex")).code, 404)
+    Assert.equal(routes.call(Metro.WebRequest.build("GET", "/no-such-file")).code, 404)
   end
 end
 
@@ -131,8 +134,8 @@ describe("Metro.Plugs") do
         get "/see" do |request| request.plain("seen") end
       end
     end
-    Assert.equal(guarded.call(Metro.WebRequest.asked("POST", "/act", [("Origin", "http://evil.example"), ("Host", "slick.test")], "")).code, 403)
-    Assert.equal(guarded.call(Metro.WebRequest.asked("POST", "/act", [("Origin", "http://slick.test"), ("Host", "slick.test")], "")).code, 200)
-    Assert.equal(guarded.call(Metro.WebRequest.asked("GET", "/see", [("Origin", "http://evil.example"), ("Host", "slick.test")], "")).code, 200)
+    Assert.equal(guarded.call(Metro.WebRequest.build("POST", "/act", [("Origin", "http://evil.example"), ("Host", "slick.test")], "")).code, 403)
+    Assert.equal(guarded.call(Metro.WebRequest.build("POST", "/act", [("Origin", "http://slick.test"), ("Host", "slick.test")], "")).code, 200)
+    Assert.equal(guarded.call(Metro.WebRequest.build("GET", "/see", [("Origin", "http://evil.example"), ("Host", "slick.test")], "")).code, 200)
   end
 end

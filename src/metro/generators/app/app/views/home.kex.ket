@@ -9,12 +9,11 @@ module App.Views.Home
 using App.Live.Tab, only: [Tab]
 
 let layout = Template.html(Kex.embed("layouts/application.html.ket"))
-let home = Template.html(Kex.embed("home/index.html.ket"))
+let home   = Template.html(Kex.embed("home/index.html.ket"))
 
 # The document: head, who is signed in, the live region, and Metro's script.
-page : String -> String -> String
-let page(email, live) = layout(email, live)
+let page(email: String, live: String) -> String = layout(email, live)
 
 # The live region.
-index : String -> Tab -> String
-let index(email, tab) = home(email, "${tab.presses}", tab.notice)
+let index(email: String, tab: Tab) -> String
+  = home(email, "${tab.presses}", tab.notice)

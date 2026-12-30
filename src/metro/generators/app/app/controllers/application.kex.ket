@@ -10,45 +10,44 @@ params: [app: String, title: String]
 # `Harmat.Connection`.
 module App.Controllers.Application
 
-using Metro.WebRequest, only: [WebRequest, Plug, plug]
-using Metro.Live.Hub, only: [Hub]
 using App.Models.User, only: [User]
+using Metro.Live.Hub, only: [Hub]
+using Metro.WebRequest, only: [Plug, WebRequest, plug]
 
 # The cookie a session's token travels in.
 let COOKIE = "<%= app %>_session"
 
-hubFor : WebRequest -> Server<Hub>
-foul hubFor(request) do
+# The hub this request was given.
+foul hubFor(request: WebRequest) -> Server<Hub> do
   let Just(found) = request.assigned(:hub)
   return found
 end
 
 # The person signed in, behind `signedIn`.
-userFor : WebRequest -> User
-foul userFor(request) do
+foul userFor(request: WebRequest) -> User do
   let Just(found) = request.assigned(:user)
   return found
 end
 
 # A page of the application: its stylesheet and script addressed by what is
 # in them, so a changed file is always fetched again.
-page : WebRequest -> Integer -> String -> WebRequest
-foul page(request, status, markup) = request.html(status, Metro.Assets.marked(markup, "public", ["/app.css"]))
+foul page(request: WebRequest, status: Integer, markup: String) -> WebRequest
+  = request.html(status, Metro.Assets.marked(markup, "public", ["/app.css"]))
 
 # Who a request's session cookie says is asking.
-visitor : WebRequest -> User?
-foul visitor(request) = App.Services.Authentication.current(request.cookie(COOKIE))
+foul currentUser(request: WebRequest) -> User?
+  = App.Services.Authentication.findUser(request.cookie(COOKIE))
 
 # Lets a signed-in request through, noting who it is; sends anyone else to
 # sign in.
-foul signedIn() -> Plug = plug do |request|
-  match visitor(request) do
+foul signedIn -> Plug = plug do |request|
+  match currentUser(request) do
     Just(user) => request.assign(:user, user)
-    None => request.redirect("/signin")
+    None       => request.redirect("/signin")
   end
 end
 
 # The reverse, for the sign-in and registration pages.
-foul signedOut() -> Plug = plug do |request|
-  visitor(request).set? then request.redirect("/") else request
+foul signedOut -> Plug = plug do |request|
+  currentUser(request).set? then request.redirect("/home") else request
 end

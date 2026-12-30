@@ -4,7 +4,7 @@
 # something to work with is a function giving such a value back.
 module Metro.Plugs
 
-using Metro.WebRequest, only: [WebRequest, Plug, plug]
+using Metro.WebRequest, only: [Plug, WebRequest, plug]
 
 # Refuses a request that changes something and whose `Origin` is another
 # site: a form on someone else's page cannot post here, and a script there
@@ -14,14 +14,14 @@ let sameOrigin = plug do |request|
 end
 
 # Whether a request came from one of this site's own pages.
-trusted? : WebRequest -> Bool
-let trusted?(request) = Metro.Cookies.sameOrigin?(request.header("Origin"), request.header("Host"))
+let trusted?(request: WebRequest) -> Bool
+  = Metro.Cookies.sameOrigin?(request.header("Origin"), request.header("Host"))
 
 # Notes something on every request, for the actions: the database, the hub.
 #
 #   pipeline(:app, [Metro.Plugs.providing(:database, database)])
-providing : Atom -> Any -> Plug
-let providing(key, value) = plug do |request| request.assign(key, value) end
+let providing(key: Atom, value: Any) -> Plug
+  = plug do |request| request.assign(key, value) end
 
 # Tells the browser not to keep the page: it is one person's.
 let unstored = plug do |request| request.withHeader("Cache-Control", "no-store") end

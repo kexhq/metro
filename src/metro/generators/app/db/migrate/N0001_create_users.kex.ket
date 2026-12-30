@@ -5,7 +5,7 @@ params: [app: String, title: String]
 module DB.Migrate.N0001CreateUsers
 
 using Harmat.Migration, as: Migration
-using Harmat.Migration, only: [createTable, addIndex]
+using Harmat.Migration, only: [addIndex, createTable]
 
 let change = Migration.define :create_users do
   createTable(:users) do |t|

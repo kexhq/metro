@@ -5,11 +5,10 @@ params: [app: String, title: String]
 module App.Models.User
 
 record User do
-  id : String
+  id    : String
   email : String
 end
 
 # A user from a row of the `users` table.
-let fromRow(row: {String: String}) -> User do
-  User { id: row.get("id").or(""), email: row.get("email").or("") }
-end
+let fromRow(row: {String: String}) -> User
+  = User { id: row.get("id").or(""), email: row.get("email").or("") }

@@ -18,55 +18,53 @@ record Path do
   template : String
 end
 
-define : String -> Path
-let define(template) = Path { template: template }
+let define(template: String) -> Path = Path { template }
 
 # One field of an address's query string. `+` is a space, as a form sends it.
-query : String -> String -> String?
-let query(address, name) do
-  let fields = URI.Form.parse(address.split("?").drop(1).join("?")).map { |form| form.entries }.or([])
-  match fields.find { |entry| match entry do (key, _) => key == name end } do
+let query(address: String, name: String) -> String? do
+  let fields = URI.Form.parse(address.split("?").drop(1).join("?")).map(&.entries).or([])
+  match fields.find { |(key, _)| key == name } do
     Just((_, value)) => value
-    None => None
+    None             => None
   end
 end
 
 # An address with a query string of the fields that have something in them.
-asking : String -> [(String, String)] -> String
-let asking(address, fields) do
-  let said = fields.reject { |entry| match entry do (_, value) => value.empty? end }
+let withQuery(address: String, fields: [(String, String)]) -> String do
+  let said = fields.reject { |(_, value)| value.empty? }
   return address if said.empty?
 
-  let written = said.map { |entry| match entry do (key, value) => "${key}=${value}" end }.join("&")
+  let written = said.map { |(key, value)| "${key}=${value}" }.join("&")
   "${address}?${written}"
 end
 
 make Path do
   # The literal first segment, when this address owns a top-level path.
   # Dynamic roots such as `/:organization/...` have none.
-  let rootSegment -> String? = segments(@template).first.into { |segment|
+  let rootSegment -> String? = segments(@template).first.into do |segment|
     segment.startsWith?(":") || segment.startsWith?("*") then None else Just(segment)
-  }
+  end
 
   # The address for these parts. A part that is not given is left empty.
   let filled(parts: {String: String}) -> String do
-    let written = segments(@template).map { |segment|
+    let written = segments(@template).map do |segment|
       segment.startsWith?(":") || segment.startsWith?("*") then parts.get(segment.drop(1)).or("") else segment
-    }
+    end
     "/${written.join("/")}"
   end
 
   # The parts of an address this path fits, or `None` when it does not. A
   # query string is not part of the path, and is not looked at.
-  let captured(address: String) -> {String: String}? = fitted(segments(@template), segments(address.split("?").first.or("")), {})
+  let captured(address: String) -> {String: String}?
+    = fitted(segments(@template), segments(address.split("?").first.or("")), {})
 end
 
 private do
-  segments : String -> [String]
-  let segments(path) = path.split("/").reject { |segment| segment.empty? }
+  let segments(path: String) -> [String]
+    = path.split("/").reject(&.empty?)
 
   fitted : [String] -> [String] -> {String: String} -> {String: String}?
-  let fitted([], [], found) = Just(found)
+  let fitted([], [], found)    = Just(found)
   let fitted([], given, found) = None
   let fitted([wanted | rest], given, found) do
     return Just(found.put(wanted.drop(1), given.join("/"))) if wanted.startsWith?("*")

@@ -1,4 +1,4 @@
-# Metro
+# <img src="src/metro/wordmark.svg" height="72" alt="Metro">
 
 A Rails- and Phoenix-like web framework for [Kex](https://github.com/kexhq/kex).
 Pages are rendered on the server and kept live over a WebSocket; forms are
@@ -22,6 +22,7 @@ Kex's `Net.HTTP`; the database is [Harmat](https://github.com/kexhq/harmat)'s.
 | `Metro.Storage` | files people upload, kept in a folder or elsewhere |
 | `Metro.Assets`, `Metro.Static` | stylesheets addressed by their contents; files of `public/` |
 | `Metro.Decimal` | decimals as scaled integers |
+| `Metro.Welcome` | the first page of a new application, with the versions it runs on |
 
 It needs Kex 0.4.0 or newer.
 
@@ -31,7 +32,7 @@ It needs Kex 0.4.0 or newer.
 let routes = Metro.Router.define do
   pipeline(:application, [providing(:hub, hub)])
   pipeline(:browser, [Metro.Plugs.sameOrigin, Metro.Plugs.unstored])
-  pipeline(:members, [App.Controllers.Application.signedIn()])
+  pipeline(:members, [App.Controllers.Application.signedIn])
 
   scope "/", via: [:application, :browser, :members] do
     get("/", ~show)
@@ -51,10 +52,10 @@ routes.start("127.0.0.1", 4000)
   its routes and runs them through pipelines, after those of the scope around
   it.
 - A plug and an action are the same thing, `WebRequest -> WebRequest`. A plug
-  notes something for the action (`request.assign(:user, user)`) or answers
-  (`request.redirect("/signin")`), and a request that has been answered goes
+  notes something for the action (`request.assign(:user, user)`) or responds
+  (`request.redirect("/signin")`), and a request that has a response goes
   no further. An action reads (`request.param("name")`, `request.cookie(…)`,
-  `request.assigned(:user)`) and answers (`request.html(…)`,
+  `request.assigned(:user)`) and responds (`request.html(…)`,
   `request.json(…)`, `request.redirect(…)`).
 - A **live** route is a WebSocket behind the same plugs as a page.
 - `resources` declares the usual seven routes for the actions a `Resource`
@@ -62,17 +63,20 @@ routes.start("127.0.0.1", 4000)
 - `Metro.Path.define("/:organization/channels/:name")` is an address said
   once: `.template` for the route, `.filled({…})` for a link,
   `.captured(address)` to read one back.
-- `routes.call(Metro.WebRequest.asked("GET", "/"))` answers a request without
+- `routes.call(Metro.WebRequest.build("GET", "/"))` handles a request without
   a server, for specs; `routes.listing` is every route, in order.
 - `Metro.Plugs.providing(:hub, hub)` notes something on every request, which
   an action reads back with `request.assigned(:hub)`; `sameOrigin` refuses a
   form or a socket from another site, and `unstored` tells the browser not
   to keep a page that is one person's.
+- `get("/", Metro.Welcome.show("Chat Room", [("Sign in", "/signin")]))` is the page
+  a new application starts with. It shows the versions of Metro, Harmat, Kex and
+  Erlang in development, and nowhere else.
 - `static("public")` serves the files of a directory, with what a browser
   needs to keep them; `Metro.Assets.marked(markup, "public", ["/app.css"])`
   puts a mark of a file's contents on its address, so that the address
   changes exactly when the file does.
-- An action that raises, or answers nothing, is a 500, and is logged with the
+- An action that raises, or sends nothing, is a 500, and is logged with the
   route it was.
 
 Actions are imported by name and referenced bare (`~show`); a reference
@@ -86,27 +90,26 @@ application installs its database around *building* its routes as well as
 serving them:
 
 ```kex
-with Harmat.Connection = DB.Store.StoreConnection { store: store } do
-  let site = Config.Routes.routes(hub)
-  site.start(host, port).try
+with Harmat.Connection = store do
+  Metro.Application.run("Chat", args, store) { Config.Routes.routes }
 end
 ```
 
 An action reaches the connection that was in force when its route was
 written, not the one in force when a request arrives — so routes built
-outside the `with` answer "no database connected".
+outside the `with` fail with "no database connected".
 
 ## Where the application is running
 
 ```kex
-match Metro.Environment.current() do
+match Metro.Environment.current do
   Ok(Production) => …
   Ok(environment) => IO.printLine("running in ${environment.label}")
   Error(reason) => …      # METRO_ENV names none of the three
 end
 
-Metro.Environment.port()   # PORT, or 4000
-Metro.Environment.host()   # HOST, or 127.0.0.1
+Metro.Environment.port   # PORT, or 4000
+Metro.Environment.host   # HOST, or 127.0.0.1
 ```
 
 | Variable | |
@@ -117,7 +120,7 @@ Metro.Environment.host()   # HOST, or 127.0.0.1
 
 An application does not name an environment variable of its own for this:
 what differs between environments — which database, say — it decides from
-`Metro.Environment.current()`, in its `config/`.
+`Metro.Environment.current`, in its `config/`.
 
 ## Starting an application
 
@@ -173,14 +176,14 @@ lines of `config/console.init` as if typed before the first prompt; `package.kex
 names that file. `/with` keeps a capability installed for the whole session:
 
 ```
-/with Harmat.Connection = DB.Store.StoreConnection { store: DB.Store.started(Config.Database.dsn.try).try }
+/with Harmat.Connection = Config.Database.open.try
 ```
 
 An application that logs its queries adds its logger the same way, before the
-connection: `/with Harmat.Logger = Config.Logging.queries()`.
+connection: `/with Harmat.Logger = Config.Logging.queries`.
 
 The file's last line loads the modules in `app/models`. Kex 0.4.1 and older do
-not know a record until its module is loaded, and a query for one answered `not a
+not know a record until its module is loaded, and a query for one failed with `not a
 record type` (kexhq/kex#1696). Without it, the generated `spec/console.spec.kex`
 fails on those versions.
 
@@ -203,7 +206,7 @@ end
 `live` is a route like any other: the request has been through the scope's
 plugs before the socket is opened, so who is asking is already known.
 
-The browser half is one script, served by `Metro.Live.Client.route()`:
+The browser half is one script, served by `Metro.Live.Client.route`:
 
 ```html
 <main id="app">…the live region, rendered on the server…</main>
@@ -293,7 +296,7 @@ set.
 let stored = Metro.Auth.Password.hashed(password)     # pbkdf2-sha256$600000$salt$key
 Metro.Auth.Password.matches?(password, stored)        # constant-time
 
-let token = Metro.Auth.Token.fresh()                  # give this to the browser
+let token = Metro.Auth.Token.fresh                  # give this to the browser
 Metro.Auth.Token.digest(token)                        # store this
 
 request.withCookie(Metro.Cookies.issued("session", token, 2592000, secure?))   # HttpOnly; SameSite=Lax
@@ -309,8 +312,8 @@ application's.
 ## Time and ids
 
 ```kex
-Metro.Clock.seconds()             # since 1970: when a session expires
-Metro.Clock.milliseconds()        # when a message was sent, when a note lapses
+Metro.Clock.seconds             # since 1970: when a session expires
+Metro.Clock.milliseconds        # when a message was sent, when a note lapses
 Metro.Clock.microseconds()
 
 Metro.Id.generate(prefix: "u")    # "u1791741238785550-6": a new row's id
@@ -348,7 +351,7 @@ folder for now: S3 needs HMAC-SHA256 in Kex (kexhq/kex#459).
 
 A page marks where files may be dropped. Dropped, pasted or chosen files
 are POSTed one by one, each as a request's whole body; the event is then
-sent with whatever the upload route answered:
+sent with whatever the upload route sent back:
 
 ```html
 <section data-live-drop="share">
@@ -370,7 +373,7 @@ Metro.Storage.served(request, blob)   # the file, to someone allowed to see it
 ```
 
 `received` takes the name from `X-Filename` and the type from
-`Content-Type`, stores the bytes under a new key and answers with a `Blob`:
+`Content-Type`, stores the bytes under a new key and returns a `Blob`:
 key, file name, type, size and SHA-256. What a file belongs to and who may
 read it is the application's to keep. `served` shows only pictures, plain
 text and PDF in the page, never sniffs, and sandboxes what it sends;

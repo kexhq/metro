@@ -8,5 +8,5 @@ module App.Live.Tab
 record Tab do
   # How many times the button has been pressed in this tab.
   presses : Integer = 0
-  notice : String = ""
+  notice  : String  = ""
 end

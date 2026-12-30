@@ -4,7 +4,7 @@
 # takes it and gives one back: with something noted on it for whoever comes
 # next (`assign`), or with the response written (`html`, `json`,
 # `redirect`…). Once a response is written the request is over — nothing
-# further down is run — so a plug refuses a request by answering it.
+# further down is run — so a plug refuses a request by responding to it.
 #
 #   foul show(request: WebRequest) -> WebRequest do
 #     let Just(user) = request.assigned(:user)
@@ -22,10 +22,10 @@ record WebRequest do
   # What plugs have noted for the action: the signed-in user, the database.
   assigns : {Atom: Any} = {}
   # The response, once `sent?`.
-  code : Integer = 200
+  code     : Integer = 200
   outgoing : Headers = Headers.empty
-  payload : Binary = Binary.empty
-  sent? : Bool = false
+  payload  : Binary  = Binary.empty
+  sent?    : Bool    = false
 end
 
 # What a plug and an action both are: a request in, a request out.
@@ -34,8 +34,7 @@ type Plug = WebRequest -> WebRequest
 # Makes a plug of a block, and says so to the type checker:
 #
 #   let stamped = plug do |request| request.withHeader("X-Stamped", "yes") end
-plug : Plug -> Plug
-let plug(body) = body
+let plug(body: Plug) -> Plug = body
 
 make WebRequest do
   # --- The request ------------------------------------------------------------
@@ -52,7 +51,8 @@ make WebRequest do
   let header(name: String) -> String? = Metro.Wire.headerOf(@incoming, name)
 
   # A cookie of the request, or `None`.
-  let cookie(name: String) -> String? = Metro.Cookies.read(Metro.Wire.headerOf(@incoming, "Cookie"), name)
+  let cookie(name: String) -> String?
+    = Metro.Cookies.read(Metro.Wire.headerOf(@incoming, "Cookie"), name)
 
   # What the request says under a name, wherever it says it: the route's
   # captures first, then the query string, then the body — a form's fields,
@@ -61,14 +61,15 @@ make WebRequest do
     match @captures.get(name) do
       Just(captured) => return Just(captured)
       None => match this.query(name) do
-        Just(asked) => return Just(asked)
-        None => return this.field(name)
+        Just(wanted) => return Just(wanted)
+        None         => return this.field(name)
       end
     end
   end
 
   # A field of the query string. `+` is a space, as a browser's form sends it.
-  let query(name: String) -> String? = named(decoded(Metro.Wire.addressOf(@incoming).split("?").drop(1).join("?")), name)
+  let query(name: String) -> String?
+    = named(decoded(Metro.Wire.addressOf(@incoming).split("?").drop(1).join("?")), name)
 
   # A field of the body: of a JSON object when the body is one, and of a form
   # otherwise. A JSON value that is not text is given as it would be written.
@@ -79,7 +80,7 @@ make WebRequest do
     match JSON.parse(text) do
       Ok(value) => match value do
         fields: {String: Any} => return fields.get(name).map { |found| "${found}" }
-        _ => return None
+        _                     => return None
       end
       Error(_) => return None
     end
@@ -91,7 +92,7 @@ make WebRequest do
       Ok(value) => match value do
         fields: {String: Any} => match fields.get(name).or([]) do
           found: [Any] => return found
-          _ => return []
+          _            => return []
         end
         _ => return []
       end
@@ -107,7 +108,8 @@ make WebRequest do
 
   # --- What plugs leave for the action ----------------------------------------
 
-  let assign(key: Atom, value: Any) -> WebRequest = WebRequest { ...this, assigns: @assigns.put(key, value) }
+  let assign(key: Atom, value: Any) -> WebRequest
+    = WebRequest { ...this, assigns: @assigns.put(key, value) }
 
   # What was assigned under a key, as an Any: bind it by its pattern where
   # it must be there, and give it its type where it lands:
@@ -118,32 +120,43 @@ make WebRequest do
 
   # Adds a response header. Call it before the response is written or after:
   # it is the same response either way.
-  let withHeader(name: String, value: String) -> WebRequest = WebRequest { ...this, outgoing: @outgoing.add(name, value).or(@outgoing) }
+  let withHeader(name: String, value: String) -> WebRequest
+    = WebRequest { ...this, outgoing: @outgoing.add(name, value).or(@outgoing) }
 
   # Adds a `Set-Cookie` line: `Metro.Cookies.issued(…)`.
-  let withCookie(line: String) -> WebRequest = this.withHeader("Set-Cookie", line)
+  let withCookie(line: String) -> WebRequest
+    = this.withHeader("Set-Cookie", line)
 
-  let html(markup: String) -> WebRequest = this.answered(200, markup, "text/html; charset=utf-8")
-  let html(status: Integer, markup: String) -> WebRequest = this.answered(status, markup, "text/html; charset=utf-8")
+  let html(markup: String) -> WebRequest
+    = this.respond(200, markup, "text/html; charset=utf-8")
+  let html(status: Integer, markup: String) -> WebRequest
+    = this.respond(status, markup, "text/html; charset=utf-8")
 
-  let plain(words: String) -> WebRequest = this.answered(200, words, "text/plain; charset=utf-8")
-  let plain(status: Integer, words: String) -> WebRequest = this.answered(status, words, "text/plain; charset=utf-8")
+  let plain(words: String) -> WebRequest
+    = this.respond(200, words, "text/plain; charset=utf-8")
+  let plain(status: Integer, words: String) -> WebRequest
+    = this.respond(status, words, "text/plain; charset=utf-8")
 
   # Anything `JSON.stringify` takes.
-  let json(value: Any) -> WebRequest = this.answered(200, JSON.stringify(value), "application/json")
-  let json(status: Integer, value: Any) -> WebRequest = this.answered(status, JSON.stringify(value), "application/json")
+  let json(value: Any) -> WebRequest
+    = this.respond(200, JSON.stringify(value), "application/json")
+  let json(status: Integer, value: Any) -> WebRequest
+    = this.respond(status, JSON.stringify(value), "application/json")
 
-  # Sends the browser elsewhere: 303, which a form's POST should answer with.
+  # Sends the browser elsewhere: 303, which a form's POST should respond with.
   let redirect(location: String) -> WebRequest = this.redirect(303, location)
-  let redirect(status: Integer, location: String) -> WebRequest = WebRequest { ...this.withHeader("Location", location), code: status, payload: Binary.empty, sent?: true }
+  let redirect(status: Integer, location: String) -> WebRequest
+    = WebRequest { ...this.withHeader("Location", location), code: status, payload: Binary.empty, sent?: true }
 
   # A response with no body.
-  let withoutBody(status: Integer) -> WebRequest = WebRequest { ...this, code: status, payload: Binary.empty, sent?: true }
+  let withoutBody(status: Integer) -> WebRequest
+    = WebRequest { ...this, code: status, payload: Binary.empty, sent?: true }
 
   # Bytes, of a type: a file.
-  let bytes(status: Integer, content: Binary, contentType: String) -> WebRequest = WebRequest { ...this.typed(contentType), code: status, payload: content, sent?: true }
+  let bytes(status: Integer, content: Binary, contentType: String) -> WebRequest
+    = WebRequest { ...this.typed(contentType), code: status, payload: content, sent?: true }
 
-  let answered(status: Integer, content: String, contentType: String) -> WebRequest = WebRequest {
+  let respond(status: Integer, content: String, contentType: String) -> WebRequest = WebRequest {
     ...this.typed(contentType), code: status, payload: content.to(Binary).or(Binary.empty), sent?: true
   }
 
@@ -151,28 +164,24 @@ make WebRequest do
   let typed(contentType: String) -> WebRequest do
     match @outgoing.get("Content-Type") do
       Just(_) => this
-      None => this.withHeader("Content-Type", contentType)
+      None    => this.withHeader("Content-Type", contentType)
     end
   end
 end
 
-# A request made by hand, for specs: `Metro.WebRequest.asked("GET", "/channels")`,
+# A request made by hand, for specs: `Metro.WebRequest.build("GET", "/channels")`,
 # to be given to `router.call`.
-asked : String -> String -> WebRequest
-let asked(verb, target) = asked(verb, target, [], "")
-
-asked : String -> String -> [(String, String)] -> String -> WebRequest
-let asked(verb, target, headers, body) = WebRequest { incoming: Metro.Wire.made(verb, target, headers, body) }
+let build(verb: String, target: String, headers: [(String, String)] = [], body: String = "") -> WebRequest
+  = WebRequest { incoming: Metro.Wire.build(verb, target, headers, body) }
 
 private do
-  decoded : String -> [(String, String?)]
-  let decoded(text) = URI.Form.parse(text).map { |form| form.entries }.or([])
+  let decoded(text: String) -> [(String, String?)]
+    = URI.Form.parse(text).map(&.entries).or([])
 
-  named : [(String, String?)] -> String -> String?
-  let named(fields, name) do
-    match fields.find { |entry| match entry do (key, _) => key == name end } do
+  let named(fields: [(String, String?)], name: String) -> String? do
+    match fields.find { |(key, _)| key == name } do
       Just((_, value)) => value
-      None => None
+      None             => None
     end
   end
 end

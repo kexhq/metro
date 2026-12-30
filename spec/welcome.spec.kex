@@ -1,0 +1,37 @@
+using Metro.Router, only: [get]
+
+# The page as it is in an environment. The routes are made inside the `with`:
+# an action reads the `ENV` in force where it was written.
+foul shown(environment: String) -> String do
+  with ENV = Mock.Env { vars: { "METRO_ENV": environment } } do
+    let site = Metro.Router.define do
+      get("/", Metro.Welcome.show("Chat <Room>", [("Sign in", "/signin")]))
+    end
+    site.call(Metro.WebRequest.build("GET", "/")).payload.to(String).or("")
+  end
+end
+
+describe("Metro.Welcome") do
+  it("shows the application's name, its links and the versions it runs on") do
+    let page = shown("development")
+    Assert.truthy(page.contains?("<h1>Chat &lt;Room&gt;</h1>"))
+    Assert.truthy(page.contains?(`<a href="/signin">Sign in</a>`))
+    Metro.Welcome.versions.each do |(label, version)|
+      Assert.truthy(page.contains?("<dt>${label}</dt><dd>${version}</dd>"))
+    end
+  end
+
+  it("knows every version") do
+    let labels = Metro.Welcome.versions.map { |(label, _)| label }
+    Assert.equal(labels, ["Metro", "Harmat", "Kex", "Erlang/OTP"])
+    Metro.Welcome.versions.each do |(_, version)|
+      Assert.truthy(version.chars.first.map(&.digit?).or(false))
+    end
+  end
+
+  it("keeps the versions to itself outside development") do
+    let page = shown("production")
+    Assert.truthy(page.contains?(`<a href="/signin">Sign in</a>`))
+    Assert.falsy(page.contains?("Erlang/OTP"))
+  end
+end

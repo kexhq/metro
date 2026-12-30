@@ -6,7 +6,7 @@
 #   PORT        the port the application listens on; 4000 unless set
 #   HOST        the address it binds; 127.0.0.1 unless set
 #
-#   match Metro.Environment.current() do
+#   match Metro.Environment.current do
 #     Ok(Metro.Environment.Production) => …
 #     Ok(environment) => IO.printLine("running in ${environment.label}")
 #     Error(reason) => …
@@ -27,11 +27,17 @@ let VARIABLE = "METRO_ENV"
 # database), `Development` otherwise. A name that is none of the three is an
 # error, not a guess: a misspelt `production` must not quietly run as
 # development.
-current : Result<Environment, String>
-foul current = named(ENV.get(VARIABLE).or(ENV.get("KEX_TEST").set? then "test" else "development"))
+foul current -> Environment or! String do
+  let unset = ENV.get("KEX_TEST").set? then "test" else "development"
+  return named(ENV.get(VARIABLE).or(unset))
+end
+
+# Whether this is a developer's machine: what is said for their benefit alone,
+# such as each request and query, is printed only then.
+foul development? -> Bool = current == Ok(Development)
 
 private do
-  named : String -> Result<Environment, String>
+  named : String -> Environment or! String
   let named("development") = Ok(Development)
   let named("test") = Ok(Test)
   let named("production") = Ok(Production)
@@ -39,17 +45,15 @@ private do
 end
 
 # The port to listen on.
-port : Integer
-foul port = ENV.get("PORT").into { |text| text.to(Integer) }.or(4000)
+foul port -> Integer = ENV.get("PORT").into { |text| text.to(Integer) }.or(4000)
 
 # The address to bind.
-host : String
-foul host = ENV.get("HOST").or("127.0.0.1")
+foul host -> String = ENV.get("HOST").or("127.0.0.1")
 
 make Environment do
   # The environment as METRO_ENV spells it.
   label :> String
   let label(@Development) = "development"
-  let label(@Test) = "test"
-  let label(@Production) = "production"
+  let label(@Test)        = "test"
+  let label(@Production)  = "production"
 end

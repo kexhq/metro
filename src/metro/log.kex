@@ -5,14 +5,14 @@ module Metro.Log do
   record Summary do
     # "GET /acmecorp", or "live message-send".
     label : String
-    # The status a request was answered with; `None` for a live event.
+    # The status of the response; `None` for a live event.
     status : Integer? = None
     # How long all of it took, in microseconds.
     micros : Integer
     # Where the time went, by part, in microseconds: ("Step", 8100) and
     # ("Render", 15300) for a live event. The database is not one of them.
     parts : [(String, Integer)] = []
-    # What it asked of the database.
+    # What it sent to the database.
     database : Harmat.Database.Tally
   end
 
@@ -29,22 +29,21 @@ module Metro.Log do
       IO.printLine("Started ${label}") if @shown?
     end
 
-    foul completed(summary: Metro.Log.Summary) -> Void do
-      IO.printLine(Metro.Log.line(summary, true)) if @shown?
+    foul completed(summary: Summary) -> Void do
+      IO.printLine(line(summary, true)) if @shown?
     end
   end
 
   # What a summary is as Console prints it; plain when `colored?` is false.
-  line : Summary -> Bool -> String
-  let line(summary, colored?) do
+  let line(summary: Summary, colored?: Bool) -> String do
     let paint = { |text, style| colored? then Console.colorize(text, style) else text }
     let status = summary.status
       .map { |code| " ${paint("${code}", code < 400 then Console.GREEN else Console.RED)}" }
       .or("")
     let database = summary.database
     # As Rails counts them: the cached ones are queries too.
-    let asked = database.sent + database.cached
-    let queries = asked == 1 then "1 query" else "${asked} queries"
+    let total = database.sent + database.cached
+    let queries = total == 1 then "1 query" else "${total} queries"
     let cached = database.cached == 0 then "" else ", ${database.cached} cached"
     let parts = summary.parts.map do |part|
       match part do
@@ -56,6 +55,6 @@ module Metro.Log do
   end
 
   # Microseconds as milliseconds to a tenth: "0.4ms", "12.0ms".
-  elapsed : Integer -> String
-  let elapsed(micros) = "${micros / 1000}.${micros % 1000 / 100}ms"
+  let elapsed(micros: Integer) -> String
+    = "${micros / 1000}.${micros % 1000 / 100}ms"
 end

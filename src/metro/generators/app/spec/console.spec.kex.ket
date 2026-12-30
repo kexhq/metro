@@ -3,24 +3,24 @@ params: [app: String, title: String]
 ---
 using App.Models.User, only: [User]
 
-# `tey console`, on a database of its own: what config/console.init installs
-# answers the first query, with records.
+# What config/console.init installs runs the first query of `tey console`, with
+# records. The console is another program, so its database is in a file.
 describe("tey console") do
   it("reads a user as its first query") do
     let scratch = FS.Directory.createTemporary("<%= app %>-console").or("")
     assert(scratch != "", "test database directory should be created")
     let dsn = Config.Database.sqlite(FS.Path.join(scratch, "console.sqlite3"))
-    let store = DB.Store.started(dsn).try
-    DB.Store.migrate(store).try
-    with Harmat.Connection = DB.Store.StoreConnection { store: store } do
-      DB.Repositories.Users.enroll(User { id: "u1", email: "ada@example.com" }, "unused").try
+    let store = Config.Database.openAt(dsn).try
+    store.migrate.try
+    with Harmat.Connection = store do
+      DB.Repositories.Users.create(User { id: "u1", email: "ada@example.com" }, "unused").try
     end
 
     # The query follows config/console.init in a file: on Linux with Erlang 27, a
     # console given it as its input did not see it.
     let lines = FS.Path.join(scratch, "lines")
     let boot = FS.File.read("config/console.init").or("")
-    FS.File.write(lines, "${boot}\nDB.Repositories.Users.member(\"u1\")\n")
+    FS.File.write(lines, "${boot}\nDB.Repositories.Users.find(\"u1\")\n")
     let ran = System.run("sh", ["-c", `DATABASE_DSN="$1" tey console --init "$2" 2>&1 < /dev/null`, "console", dsn, lines], 90.second)
     FS.Directory.deleteAll(scratch)
     let shown = match ran do

@@ -1,37 +1,38 @@
 ---
 params: [app: String, title: String]
 ---
-# Every address the application answers, and who gets as far as answering.
+# Every address the application has, and who may reach it.
 #
 #   :application   the hub, on every request
 #   :browser       no request from another site; nothing kept by a cache
 #   :members       signed in, or sent to sign in
-#   :guests        signed out, or sent home
+#   :guests        signed out, or sent to the home page
 #
 # Who is asking is a session token in the `<%= app %>_session` cookie. It is
 # looked up once, by a plug, and the actions are handed who it was.
 module Config.Routes
 
+using App.Controllers.Accounts, only: [register, registrationPage, signIn, signInPage, signOut]
+using App.Controllers.Home, only: [show]
 using Metro.Live.Hub, only: [Hub]
 using Metro.Plugs, only: [providing]
 # Qualify get: a storage capability loaded by an app can shadow the import.
-using Metro.Router, only: [pipeline, scope, post, live, static]
-# Actions are named bare, and so imported by name: a reference through the
-# module (`~App.Controllers.Home.show`) does not resolve when it is called
-# (kexhq/kex#476).
-using App.Controllers.Accounts, only: [signInPage, signIn, signOut, registrationPage, register]
-using App.Controllers.Home, only: [show]
+using Metro.Router, only: [live, pipeline, post, scope, static]
 
 # Built where the database is installed (main.kex): an action reaches the
 # `Harmat.Connection` that was in force when its route was written, not the
 # one in force when a request arrives.
-routes : Server<Hub> -> Metro.Router.Router
-foul routes(hub) do
+foul routes -> Metro.Router.Router do
+  # Tells a person's other tabs when one of them changed something.
+  let hub = Process.spawn(Hub {})
   Metro.Router.define do
     pipeline(:application, [providing(:hub, hub)])
     pipeline(:browser, [Metro.Plugs.sameOrigin, Metro.Plugs.unstored])
-    pipeline(:members, [App.Controllers.Application.signedIn()])
-    pipeline(:guests, [App.Controllers.Application.signedOut()])
+    pipeline(:members, [App.Controllers.Application.signedIn])
+    pipeline(:guests, [App.Controllers.Application.signedOut])
+
+    # Metro's welcome page, until you have a page of your own to put here.
+    Metro.Router.get("/", Metro.Welcome.show("<%= title %>", [("Register", "/register"), ("Sign in", "/signin")]))
 
     scope "/", via: [:application, :browser, :guests] do
       Metro.Router.get("/signin", ~signInPage)
@@ -41,15 +42,15 @@ foul routes(hub) do
     end
 
     scope "/", via: [:application, :browser, :members] do
-      Metro.Router.get("/", ~show)
+      Metro.Router.get("/home", ~show)
       post("/signout", ~signOut)
       # The home page kept current: events in, markup out. Behind the same
       # plugs as the page, so a socket from another site, or from nobody, is
       # refused.
-      live "/live" do |request, socket| App.Controllers.Home.joined(request, socket) end
+      live "/live" do |request, socket| App.Controllers.Home.connect(request, socket) end
     end
 
-    Metro.Live.Client.route()
+    Metro.Live.Client.route
     static("public")
   end
 end

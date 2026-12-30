@@ -45,9 +45,9 @@ end
 
 describe("Metro.Auth.Token") do
   it("is 256 random bits, and stored as a digest that is not the token") do
-    let token = Metro.Auth.Token.fresh()
+    let token = Metro.Auth.Token.fresh
     Assert.equal(token.length, 64)
-    Assert.notEqual(token, Metro.Auth.Token.fresh())
+    Assert.notEqual(token, Metro.Auth.Token.fresh)
     Assert.notEqual(Metro.Auth.Token.digest(token), token)
     Assert.equal(Metro.Auth.Token.digest(token), Metro.Auth.Token.digest(token))
   end

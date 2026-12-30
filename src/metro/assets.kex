@@ -9,11 +9,10 @@ module Metro.Assets
 # A page's markup with each of `files` (as the page names them: "/app.css")
 # marked from its contents in `directory`, and Metro's own live script
 # likewise.
-marked : String -> String -> [String] -> String
-foul marked(markup, directory, files) do
-  let scripted = markup.replace("\"${Metro.Live.Client.PATH}\"", "\"${Metro.Live.Client.address()}\"")
-  return files.reduce(scripted) { |page, file|
+foul marked(markup: String, directory: String, files: [String]) -> String do
+  let scripted = markup.replace("\"${Metro.Live.Client.PATH}\"", "\"${Metro.Live.Client.address}\"")
+  return files.reduce(scripted) do |page, file|
     let mark = Digest.sha256(FS.File.read("${directory}${file}").or("")).take(12)
     page.replace("\"${file}\"", "\"${file}?v=${mark}\"")
-  }
+  end
 end

@@ -17,18 +17,25 @@ module Config.Database
 
 let SQLITE_DRIVER = "/opt/homebrew/lib/libsqlite3odbc.dylib"
 
+# Opens the database, or says why it cannot. Its migrations are not run yet.
+foul open -> Harmat.Store.Store or! String = openAt(dsn.try)
+
+# Opens the database a connection string names, as a spec does with its own.
+foul openAt(address: String) -> Harmat.Store.Store or! String
+  = Harmat.Store.open(address, tables: DB.Schema.tables, migrations: DB.Migrations.all)
+
 # The connection string, or why there is none.
-dsn : Result<String, String>
-foul dsn do
-  match (ENV.get("DATABASE_DSN"), Metro.Environment.current()) do
-    (Just(configured), _) => Ok(configured)
-    (None, Error(reason)) => Error(reason)
-    (None, Ok(Metro.Environment.Production)) => Error("production needs DATABASE_DSN, an ODBC connection string such as Driver={PostgreSQL Unicode};Server=localhost;Port=5432;Database=<%= app %>;Uid=<%= app %>;Pwd=secret")
+foul dsn -> String or! String do
+  match (ENV.get("DATABASE_DSN"), Metro.Environment.current) do
+    (Just(configured), _)                     => Ok(configured)
+    (None, Error(reason))                     => Error(reason)
     (None, Ok(Metro.Environment.Development)) => Ok(sqlite("db/development.sqlite3"))
-    (None, Ok(Metro.Environment.Test)) => Ok(sqlite("db/test.sqlite3"))
+    (None, Ok(Metro.Environment.Test))        => Ok(sqlite("db/test.sqlite3"))
+    (None, Ok(Metro.Environment.Production))  => Error("production needs DATABASE_DSN")
   end
 end
 
-# The connection string of a SQLite file.
-sqlite : String -> String
-foul sqlite(file) = "Driver=${ENV.get("SQLITE_DRIVER").or(SQLITE_DRIVER)};Database=${file}"
+# The connection string of a SQLite file, or of a database in memory:
+# `sqlite(":memory:")`.
+foul sqlite(file: String) -> String
+  = "Driver=${ENV.get("SQLITE_DRIVER").or(SQLITE_DRIVER)};Database=${file}"

@@ -74,7 +74,7 @@
   // to `data-live-upload` (`/uploads` unless it says) as the body of a POST,
   // their name in `X-Filename` and their type in `Content-Type` — what
   // `Metro.Storage.received` reads. Then the event it names is sent with
-  // the fields the server answered with, as JSON; or, when it refused,
+  // the fields the server sent back, as JSON; or, when it refused,
   // `<event>-failed` with `filename` and `reason`. The element is marked
   // `data-live-dragging` while files are over it and `data-live-uploading`
   // while some are on their way; a patch leaves both alone.
@@ -94,15 +94,15 @@
     for (const file of files) {
       const name = file.name || "upload";
       try {
-        const answer = await fetch(address, {
+        const response = await fetch(address, {
           method: "POST",
           body: file,
           credentials: "same-origin",
           headers: { "Content-Type": file.type || "application/octet-stream", "X-Filename": encodeURIComponent(name) },
         });
-        const fields = await answer.json().catch(() => ({}));
-        if (answer.ok) send({ ...fields, event: event });
-        else send({ event: event + "-failed", filename: name, reason: fields.error || answer.statusText });
+        const fields = await response.json().catch(() => ({}));
+        if (response.ok) send({ ...fields, event: event });
+        else send({ event: event + "-failed", filename: name, reason: fields.error || response.statusText });
       } catch (failure) {
         send({ event: event + "-failed", filename: name, reason: String(failure) });
       }

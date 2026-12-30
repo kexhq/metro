@@ -20,9 +20,9 @@
 module Metro.Html do
   # One element: its name, its attributes, and its children.
   record Tag do
-    name : String
+    name       : String
     attributes : {String: String} = {}
-    children : [Node] = []
+    children   : [Node]           = []
   end
 
   # One node of a page: an element, or text.
@@ -33,29 +33,27 @@ module Metro.Html do
   let VOID = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]
 
   # Text as a node; escaped when rendered.
-  text : String -> Node
-  let text(contents) = Text(contents)
+  let text(contents: String) -> Node = Text(contents)
 
   # An element from a list of children, for code that builds a page from
   # data rather than from a block.
-  element : String -> {String: String} -> [Node] -> Node
-  let element(name, atts, children) = Tag(Tag { name: name, attributes: atts, children: children })
+  let element(name: String, atts: {String: String}, children: [Node]) -> Node
+    = Tag(Tag { name, attributes: atts, children })
 
   # Text as content: escaped, so it is never markup.
-  escape : String -> String
-  let escape(contents) = Template.escapeHtml(contents)
+  let escape(contents: String) -> String = Template.escapeHtml(contents)
 
   compiled do
     ELEMENTS.each do |name|
       let %{name}(children: Block<[Node]> = {[]}) -> Node do
-        return Tag(Tag { name: name, children: children() })
+        return Tag(Tag { name, children: children() })
       end
       let %{name}(attributes: {String: String}, children: Block<[Node]> = {[]}) -> Node do
-        return Tag(Tag { name: name, attributes: attributes, children: children() })
+        return Tag(Tag { name, attributes, children: children() })
       end
     end
     VOID.each do |name|
-      let %{name}(attributes: {String: String} = {}) -> Node = Tag(Tag { name: name, attributes: attributes })
+      let %{name}(attributes: {String: String} = {}) -> Node = Tag(Tag { name, attributes })
     end
   end
 
@@ -63,12 +61,12 @@ module Metro.Html do
   render : Node -> String
   let render(Text(contents)) = escape(contents)
   let render(Tag(tag)) do
-    let attributes = tag.attributes.entries.map { |entry|
+    let attributes = tag.attributes.entries.map do |entry|
       match entry do
-        (name, "") => " ${name}"
+        (name, "")    => " ${name}"
         (name, value) => " ${name}=\"${escape(value)}\""
       end
-    }.join("")
+    end.join("")
     return "<${tag.name}${attributes}>" if VOID.contains?(tag.name)
     return "<${tag.name}${attributes}>${tag.children.map { |child| render(child) }.join("")}</${tag.name}>"
   end
