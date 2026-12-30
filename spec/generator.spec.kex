@@ -50,6 +50,9 @@ describe("Metro.Generators.App") do
     Assert.truthy(written("db/repositories/users.kex").contains?("Database.findBy(DB.Schema.Users.table, { email: email })"))
     # Each table is a plain value, gathered in db/schema.kex.
     Assert.truthy(written("db/schema.kex").contains?("DB.Schema.Users.table"))
+    # Harmat's generator can add the next migration to the list.
+    let extended = Harmat.Generators.Migration.listed(written("db/migrations.kex"), 3, "add_avatars").or("")
+    Assert.truthy(extended.contains?("  DB.Migrate.N0003AddAvatars.change\n]"))
     Assert.truthy(written("db/schema/users.kex").contains?("let table = Harmat.Table.define :users do |t|"))
     Assert.truthy(written("db/schema/sessions.kex").contains?("let table = Harmat.Table.define :sessions do |t|"))
     # Nothing of the generator's own is left in what it writes.

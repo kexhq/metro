@@ -24,9 +24,45 @@ mv package.kex.new package.kex
 grep -q "path: \"$metro\"" package.kex || { echo "check-app: package.kex does not name Metro" >&2; exit 1; }
 
 tey install --approve-plugins
+
+fail() { echo "check-app: $1" >&2; [ ! -f "$work/server.log" ] || cat "$work/server.log" >&2; exit 1; }
+
+# `tey generate metro:app` in a folder `tey init` made writes the same
+# application as `tey new-app`, whatever that folder held.
+mkdir -p "$work/generated/chat"
+(
+  cd "$work/generated/chat"
+  tey init < /dev/null
+  sed '$d' package.kex > package.kex.new
+  printf '  tey("metro", path: "%s")\nend\n' "$metro" >> package.kex.new
+  mv package.kex.new package.kex
+  tey install --approve-plugins
+  tey generate metro:app --force
+) > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "tey generate metro:app failed"; }
+for folder in app config db public spec src; do
+  diff -r "$app/$folder" "$work/generated/chat/$folder" >&2 || fail "tey generate metro:app and tey new-app differ in $folder/"
+done
+
 tey odbc
 tey test
 if [ -n "${CHECK_BROWSER:-}" ]; then tey test:browser; fi
+
+# The next migration: generated, given a column, run, undone and run again.
+tey generate harmat:migration --name add_nickname --force
+migration=db/migrate/N0003_add_nickname.kex
+grep -q "N0003AddNickname.change" db/migrations.kex || fail "the generated migration is not in db/migrations.kex"
+column='t.text(:nickname, default: "")'
+sed "s/^  # addColumn.*/  addColumn(:users) do |t| $column end/" "$migration" > "$work/new" && cp "$work/new" "$migration"
+sed "s/^  t.text(:password_hash)/&\\
+  $column/" db/schema/users.kex > "$work/new" && cp "$work/new" db/schema/users.kex
+driver="${SQLITE_DRIVER:-/opt/homebrew/lib/libsqlite3odbc.dylib}"
+export DATABASE_DSN="Driver=$driver;Database=$work/migrations.sqlite3"
+tey db:migrate > "$work/out"; grep -q "migrated add_nickname" "$work/out" || { cat "$work/out" >&2; fail "db:migrate did not run the generated migration"; }
+tey db:rollback > "$work/out"; grep -q "rolled back add_nickname" "$work/out" || { cat "$work/out" >&2; fail "db:rollback did not undo the generated migration"; }
+tey db:migrate > "$work/out"; grep -q "migrated add_nickname" "$work/out" || { cat "$work/out" >&2; fail "db:migrate did not run the migration again"; }
+unset DATABASE_DSN
+# The application's own spec still holds with one more migration.
+tey test spec/app.spec.kex
 
 # Signing up in a server just started, as the first person to open the new
 # application does. The application's specs cannot stand in for this: they
@@ -35,9 +71,8 @@ if [ -n "${CHECK_BROWSER:-}" ]; then tey test:browser; fi
 port="${CHECK_PORT:-4390}"
 base="http://127.0.0.1:$port"
 log="$work/server.log"
-fail() { echo "check-app: $1" >&2; cat "$log" >&2; exit 1; }
 
-DATABASE_DSN="Driver=${SQLITE_DRIVER:-/opt/homebrew/lib/libsqlite3odbc.dylib};Database=$work/signup.sqlite3" \
+DATABASE_DSN="Driver=$driver;Database=$work/signup.sqlite3" \
   PORT="$port" tey server > "$log" 2>&1 < /dev/null &
 server=$!
 trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$work"' EXIT HUP INT TERM
