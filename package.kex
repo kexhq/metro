@@ -9,7 +9,7 @@ package "metro" do
   tey("harmat", git: "https://github.com/kexhq/harmat", tag: "v0.5.1")
 
   group :dev do
-    tey("changesets", git: "https://github.com/kexhq/changesets", tag: "~> 0.2")
+    tey("changesets", git: "https://github.com/kexhq/changesets", tag: "~> 0.3")
   end
 
   # Metro's generators, as a Tey plugin: `tey generate metro:app` from a
