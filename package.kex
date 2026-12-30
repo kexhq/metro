@@ -1,12 +1,12 @@
 package "metro" do
-  version("0.3.0")
+  version("0.3.1")
   license("LGPL-3.0-or-later")
   description("A Rails- and Phoenix-like web framework for Kex")
   kex(">= 0.4.0")
 
   # Each request, and each event of a live page, runs inside
   # `Harmat.Database.cache`.
-  tey("harmat", git: "https://github.com/kexhq/harmat", tag: "v0.5.0")
+  tey("harmat", git: "https://github.com/kexhq/harmat", tag: "v0.5.1")
 
   # Metro's generators, as a Tey plugin: `tey generate metro:app` from a
   # package that depends on Metro. Tey asks for approval of the plugin when
