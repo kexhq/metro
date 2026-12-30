@@ -50,10 +50,12 @@ until curl -fs -o /dev/null "$base/signin"; do
   sleep 1
 done
 
+curl -s "$base/" | grep -q "Erlang/OTP" || fail "the welcome page does not show the versions"
+
 status=$(curl -s -c "$work/cookies" -o "$work/page.html" -w '%{http_code}' -H "Origin: $base" \
   --data-urlencode "email=ada@example.com" --data-urlencode "password=correct horse battery" "$base/register")
 [ "$status" = 303 ] || { cat "$work/page.html" >&2; fail "signing up returned $status, not 303"; }
-curl -s -b "$work/cookies" "$base/" | grep -q "ada@example.com" || fail "the home page does not know who signed up"
+curl -s -b "$work/cookies" "$base/home" | grep -q "ada@example.com" || fail "the home page does not know who signed up"
 
 # What goes wrong is said on the page, and in the log.
 status=$(curl -s -o "$work/page.html" -w '%{http_code}' -H "Origin: $base" \

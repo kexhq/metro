@@ -7,7 +7,7 @@ A [Metro](https://github.com/kexhq/metro) application.
 
 ```sh
 tey install        # once
-tey server         # http://localhost:4000: register, then you are in
+tey server         # http://localhost:4000: the welcome page; register from there
 tey test           # what needs no browser
 tey test:browser   # in a headless Chrome; `tey test:inspect` shows it
 ```

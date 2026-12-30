@@ -1,3 +1,5 @@
+<img src="src/metro/logo.svg" width="72" alt="">
+
 # Metro
 
 A Rails- and Phoenix-like web framework for [Kex](https://github.com/kexhq/kex).
@@ -22,6 +24,7 @@ Kex's `Net.HTTP`; the database is [Harmat](https://github.com/kexhq/harmat)'s.
 | `Metro.Storage` | files people upload, kept in a folder or elsewhere |
 | `Metro.Assets`, `Metro.Static` | stylesheets addressed by their contents; files of `public/` |
 | `Metro.Decimal` | decimals as scaled integers |
+| `Metro.Welcome` | the first page of a new application, with the versions it runs on |
 
 It needs Kex 0.4.0 or newer.
 
@@ -68,6 +71,9 @@ routes.start("127.0.0.1", 4000)
   an action reads back with `request.assigned(:hub)`; `sameOrigin` refuses a
   form or a socket from another site, and `unstored` tells the browser not
   to keep a page that is one person's.
+- `get("/", Metro.Welcome.show("Chat Room", [("Sign in", "/signin")]))` is the page
+  a new application starts with. It shows the versions of Metro, Harmat, Kex and
+  Erlang in development, and nowhere else.
 - `static("public")` serves the files of a directory, with what a browser
   needs to keep them; `Metro.Assets.marked(markup, "public", ["/app.css"])`
   puts a mark of a file's contents on its address, so that the address

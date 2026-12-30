@@ -21,13 +21,14 @@ describe("<%= title %>") do
     with Harmat.Connection = store do
       let site = Config.Routes.routes
       Assert.truthy(site.table.count > 0)
+      Assert.equal(site.call(Metro.WebRequest.build("GET", "/")).code, 200)
       # Over HTTP: nobody signed in is sent to sign in, and can.
-      Assert.equal(site.call(Metro.WebRequest.build("GET", "/")).outgoing.get("Location"), Just("/signin"))
+      Assert.equal(site.call(Metro.WebRequest.build("GET", "/home")).outgoing.get("Location"), Just("/signin"))
       Assert.equal(site.call(Metro.WebRequest.build("GET", "/signin")).code, 200)
       Assert.equal(site.call(Metro.WebRequest.build("POST", "/signin", [("Host", "app.test"), ("Origin", "http://evil.example")], "")).code, 403)
       let here = [("Host", "app.test"), ("Origin", "http://app.test")]
       let registered = site.call(Metro.WebRequest.build("POST", "/register", here, "email=bob%40example.com&password=correct+horse+battery"))
-      Assert.equal(registered.outgoing.get("Location"), Just("/"))
+      Assert.equal(registered.outgoing.get("Location"), Just("/home"))
 
       Assert.truthy(App.Services.Authentication.register("ada", "short").error?)
       let token = App.Services.Authentication.register("Ada@Example.com", "correct horse battery").try

@@ -23,7 +23,8 @@ describe("<%= title %> in a browser") do
     withServer do |address|
       let options = Shakespeare.Options { watch?: ENV.get("SHAKESPEARE_WATCH") == Just("1") }
       Shakespeare.withPage(options) do |page|
-        page.goto("${address}/register").try
+        page.goto(address).try
+        page.locator("a[href='/register']").click().try
         page.locator("input[name=email]").fill("ada@example.com").try
         page.locator("input[name=password]").fill("correct horse battery").try
         page.locator("button[type=submit]").click().try
@@ -33,7 +34,7 @@ describe("<%= title %> in a browser") do
 
         page.locator("form[action='/signout'] button").click().try
         Shakespeare.expect(page.locator("h1")).toHaveText("Sign in")
-        page.goto(address).try
+        page.goto("${address}/home").try
         Shakespeare.expect(page.locator("h1")).toHaveText("Sign in")
 
         page.locator("input[name=email]").fill("ada@example.com").try

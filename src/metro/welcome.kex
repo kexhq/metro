@@ -1,0 +1,52 @@
+# The first page of a new application, until it has one of its own:
+#
+#   get("/", Metro.Welcome.show("Chat Room", [("Register", "/register"), ("Sign in", "/signin")]))
+#
+# In development it says which versions the application runs on. Anywhere else
+# it does not: they are nobody else's business.
+module Metro.Welcome
+
+using Metro.WebRequest, only: [Plug]
+
+# The action that shows the page.
+#
+# @param name [String] what the application is called
+# @param links [[(String, String)]] where to go from here: a label and an address
+# @return [Plug] what a route takes
+foul show(name: String, links: [(String, String)] = []) -> Plug = do |request|
+  let shown = Metro.Environment.development? then versions else []
+  request.html(page(name, links, shown, LOGO, icon))
+end
+
+# What the application runs on, by name. Harmat's is the version this Metro
+# asks for.
+foul versions -> [(String, String)] do
+  let otp = "${BEAM.erlang.list_to_binary(BEAM.erlang.system_info(:otp_release))}"
+  return [
+    ("Metro", quoted("version(")),
+    ("Harmat", quoted(`tey("harmat"`, after: "tag:").replace("v", "")),
+    ("Kex", Kex.VERSION.release),
+    ("Erlang/OTP", otp)
+  ].reject { |(_, version)| version.empty? }
+end
+
+private do
+  # Metro's own package.kex, so that no version is written down twice.
+  let MANIFEST = Kex.embed("../../package.kex")
+
+  let LOGO = Kex.embed("logo.svg")
+
+  let page = Template.html(Kex.embed("welcome.html.ket"))
+
+  # The logo as an address, for the browser's tab.
+  let icon -> String
+    = "data:image/svg+xml,${URI.Form.from([("", LOGO)]).encode.drop(1).replace("+", "%20")}"
+
+  # The first quoted text after `after`, on the manifest's line that starts
+  # with `start`; "" when there is none.
+  let quoted(start: String, after: String = "") -> String do
+    let line = MANIFEST.lines.map(&.trim).find { |each| each.startsWith?(start) }.or("")
+    let rest = after.empty? then line else line.split(after).at(1).or("")
+    rest.split("\"").at(1).or("")
+  end
+end

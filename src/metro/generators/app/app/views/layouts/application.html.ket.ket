@@ -16,7 +16,7 @@ params: [email: String, live: String]
     <header class="top">
       <span class="brand"><%= title %></span>
       <nav class="links" aria-label="Main">
-        <a href="/">Home</a>
+        <a href="/home">Home</a>
       </nav>
       <span class="who">
         <span id="status" class="status" data-state="connecting">Connecting…</span>

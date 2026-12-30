@@ -49,5 +49,5 @@ end
 
 # The reverse, for the sign-in and registration pages.
 foul signedOut -> Plug = plug do |request|
-  currentUser(request).set? then request.redirect("/") else request
+  currentUser(request).set? then request.redirect("/home") else request
 end

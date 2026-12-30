@@ -6,7 +6,7 @@ params: [app: String, title: String]
 #   :application   the hub, on every request
 #   :browser       no request from another site; nothing kept by a cache
 #   :members       signed in, or sent to sign in
-#   :guests        signed out, or sent home
+#   :guests        signed out, or sent to the home page
 #
 # Who is asking is a session token in the `<%= app %>_session` cookie. It is
 # looked up once, by a plug, and the actions are handed who it was.
@@ -31,6 +31,9 @@ foul routes -> Metro.Router.Router do
     pipeline(:members, [App.Controllers.Application.signedIn])
     pipeline(:guests, [App.Controllers.Application.signedOut])
 
+    # Metro's welcome page, until you have a page of your own to put here.
+    Metro.Router.get("/", Metro.Welcome.show("<%= title %>", [("Register", "/register"), ("Sign in", "/signin")]))
+
     scope "/", via: [:application, :browser, :guests] do
       Metro.Router.get("/signin", ~signInPage)
       post("/signin", ~signIn)
@@ -39,7 +42,7 @@ foul routes -> Metro.Router.Router do
     end
 
     scope "/", via: [:application, :browser, :members] do
-      Metro.Router.get("/", ~show)
+      Metro.Router.get("/home", ~show)
       post("/signout", ~signOut)
       # The home page kept current: events in, markup out. Behind the same
       # plugs as the page, so a socket from another site, or from nobody, is

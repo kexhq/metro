@@ -1,0 +1,44 @@
+---
+params: [name: String, links: [(String, String)], versions: [(String, String)], logo: String, icon: String]
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= name %></title>
+    <link rel="icon" href="<%= icon %>">
+    <style>
+      :root { color-scheme: light dark; --page: #f6f5f1; --panel: #fff; --ink: #1d2327; --muted: #5f6b73; --line: #dedbd2; --accent: #1f6f5c; }
+      @media (prefers-color-scheme: dark) {
+        :root { --page: #14181a; --panel: #1d2326; --ink: #e8ecee; --muted: #9aa7ae; --line: #2f383d; --accent: #5cc2a6; }
+      }
+      body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 34rem; margin: 0 auto; padding: 5rem 1rem; }
+      .logo svg { display: block; width: 4.5rem; height: 4.5rem; margin-bottom: 1.5rem; }
+      h1 { margin: 0; font-size: 2rem; letter-spacing: -0.02em; }
+      p { color: var(--muted); }
+      nav { display: flex; gap: 1.25rem; margin: 1.5rem 0; }
+      a { color: var(--accent); font-weight: 600; }
+      dl { margin: 2rem 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+      dl div { display: flex; justify-content: space-between; padding: 0.6rem 1rem; }
+      dl div + div { border-top: 1px solid var(--line); }
+      dt { color: var(--muted); }
+      dd { margin: 0; font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="logo"><%== logo %></div>
+      <h1><%= name %></h1>
+      <p>Your Metro application is running.</p>
+<% if !links.empty? %>
+      <nav><% links.map do |link| %><% let (label, address) = link %><a href="<%= address %>"><%= label %></a><% end %></nav>
+<% end %>
+<% if !versions.empty? %>
+      <dl class="versions"><% versions.map do |entry| %><% let (label, version) = entry %><div><dt><%= label %></dt><dd><%= version %></dd></div><% end %></dl>
+      <p>To put a page of your own here, change the <code>/</code> route in <code>config/routes.kex</code>.</p>
+<% end %>
+    </main>
+  </body>
+</html>

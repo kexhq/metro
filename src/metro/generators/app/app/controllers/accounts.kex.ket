@@ -39,6 +39,6 @@ private do
   # on the cookie when the request arrived over HTTPS, as a proxy reports it.
   let startSession(request: WebRequest, token: String) -> WebRequest do
     let secure? = request.header("X-Forwarded-Proto") == Just("https")
-    request.withCookie(Metro.Cookies.issued(COOKIE, token, App.Services.Authentication.LIFETIME, secure?)).redirect("/")
+    request.withCookie(Metro.Cookies.issued(COOKIE, token, App.Services.Authentication.LIFETIME, secure?)).redirect("/home")
   end
 end
