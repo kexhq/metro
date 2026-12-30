@@ -32,7 +32,7 @@ It needs Kex 0.4.0 or newer.
 
 ## Routing
 
-```kex
+```ruby
 let routes = Metro.Router.define do
   pipeline(:application, [providing(:hub, hub)])
   pipeline(:browser, [Metro.Plugs.sameOrigin, Metro.Plugs.unstored])
@@ -42,7 +42,7 @@ let routes = Metro.Router.define do
     get("/", ~show)
     get(App.Paths.channelPath.template, ~show)
     post("/signout", ~signOut)
-    live "/live" do |request, socket| App.Controllers.Chat.joined(request, socket) end
+    live("/live") { |request, socket| App.Controllers.Chat.joined(request, socket) }
     resources("/channels", App.Controllers.Channels.resource)
   end
 
@@ -83,8 +83,9 @@ routes.start("127.0.0.1", 4000)
 - An action that raises, or sends nothing, is a 500, and is logged with the
   route it was.
 
-Actions are imported by name and referenced bare (`~show`); a reference
-through the module does not resolve when called (kexhq/kex#476).
+Import an action by name and refer to it bare (`~show`). A reference that
+spells out the module (`~App.Controllers.Home.show`) passes the checker but
+fails when the program is built or run.
 
 ### The database is not passed along
 
@@ -93,7 +94,7 @@ Harmat's queries reach the database through a capability,
 application installs its database around *building* its routes as well as
 serving them:
 
-```kex
+```ruby
 with Harmat.Connection = store do
   Metro.Application.run("Chat", args, store) { Config.Routes.routes }
 end
@@ -105,7 +106,7 @@ outside the `with` fail with "no database connected".
 
 ## Where the application is running
 
-```kex
+```ruby
 match Metro.Environment.current do
   Ok(Production) => …
   Ok(environment) => IO.printLine("running in ${environment.label}")
@@ -155,7 +156,17 @@ libsqliteodbc gcc curl`. Homebrew's Erlang comes without its own part of ODBC;
 and `--harmat` take those two from another git address, at its main branch.
 
 Once the app exists, Harmat's plugin adds migrations to it:
-`tey generate harmat:migration --name add_channels --force`.
+
+```sh
+tey generate harmat:migration --name add_channels --force
+tey db:migrate
+tey db:rollback      # undoes the newest; `tey db:rollback 3` undoes three
+```
+
+The first writes `db/migrate/N0003_add_channels.kex` and adds it to the list in
+`db/migrations.kex`; `--force` lets it change that list. Say in the new file what
+the migration does, and declare the same in `db/schema/`: the server refuses to
+start while the two disagree.
 
 From a Metro checkout the same generator runs in one step:
 
@@ -197,12 +208,12 @@ A live page is three things you supply — a starting state, a function from
 (state, event) to the next state, and a function from state to markup — run
 against a WebSocket:
 
-```kex
+```ruby
 live "/live" do |request, socket|
   Metro.Live.Socket.attached(
     socket, hub, user.id, Tab {},
-    do |tab, event| handled(tab, event) end,   # -> (Tab, Bool): next state, did shared data change?
-    do |tab| markup(tab) end                   # -> String: the live region
+    { |tab, event| handled(tab, event) },  # -> (Tab, Bool): next state, did shared data change?
+    { |tab| markup(tab) }                  # -> String: the live region
   )
 end
 ```
@@ -273,7 +284,7 @@ told its page is stale and asks for a fresh render.
 
 ## Validation
 
-```kex
+```ruby
 let registration = rules do
   validates("email", "Email", [present, emailAddress])
   validates("password", "Password", [present, sized(10, 200)])
@@ -296,7 +307,7 @@ set.
 
 ## Authentication pieces
 
-```kex
+```ruby
 let stored = Metro.Auth.Password.hashed(password)     # pbkdf2-sha256$600000$salt$key
 Metro.Auth.Password.matches?(password, stored)        # constant-time
 
@@ -315,13 +326,13 @@ application's.
 
 ## Time and ids
 
-```kex
+```ruby
 Metro.Clock.seconds             # since 1970: when a session expires
 Metro.Clock.milliseconds        # when a message was sent, when a note lapses
-Metro.Clock.microseconds()
+Metro.Clock.microseconds
 
 Metro.Id.generate(prefix: "u")    # "u1791741238785550-6": a new row's id
-Metro.Id.serial()                 # 6: a tab, a seat — unique while this node runs
+Metro.Id.serial                   # 6: a tab, a seat — unique while this node runs
 ```
 
 The clock is the standard library's (`Time.Clock`), so a spec that replaces
@@ -342,7 +353,7 @@ unless the application installs something else. A service is a capability,
 so swapping the folder for another provider is one `with` where the
 application starts:
 
-```kex
+```ruby
 # The default: ./storage, or METRO_STORAGE_ROOT.
 with Metro.Storage = Metro.Storage.Disk { root: "/var/lib/app/files" } do
   site.start(host, port)
@@ -363,7 +374,7 @@ sent with whatever the upload route sent back:
 </section>
 ```
 
-```kex
+```ruby
 post("/uploads", ~uploaded)   # behind the plugs that say who may upload
 
 foul uploaded(request: WebRequest) -> WebRequest do
@@ -381,8 +392,8 @@ Metro.Storage.served(request, blob)   # the file, to someone allowed to see it
 key, file name, type, size and SHA-256. What a file belongs to and who may
 read it is the application's to keep. `served` shows only pictures, plain
 text and PDF in the page, never sniffs, and sandboxes what it sends;
-anything else is a download. Net.HTTP refuses a body over 10 MiB
-(kexhq/kex#488).
+anything else is a download. A file can be up to 10 MiB: that is the largest
+body `Net.HTTP` takes unless told otherwise, and Metro does not change it.
 
 ## Also
 

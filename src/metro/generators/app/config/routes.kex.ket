@@ -46,7 +46,7 @@ foul routes -> Metro.Router.Router do
       # The home page kept current: events in, markup out. Behind the same
       # plugs as the page, so a socket from another site, or from nobody, is
       # refused.
-      live "/live" do |request, socket| App.Controllers.Home.connect(request, socket) end
+      live("/live") { |request, socket| App.Controllers.Home.connect(request, socket) }
     end
 
     Metro.Live.Client.route
