@@ -8,6 +8,10 @@ package "metro" do
   # `Harmat.Database.cache`.
   tey("harmat", git: "https://github.com/kexhq/harmat", tag: "v0.5.1")
 
+  group :dev do
+    tey("changesets", git: "https://github.com/kexhq/changesets", tag: "~> 0.1")
+  end
+
   # Metro's generators, as a Tey plugin: `tey generate metro:app` from a
   # package that depends on Metro. Tey asks for approval of the plugin when
   # that package is installed.
@@ -25,4 +29,8 @@ package "metro" do
   # an app without first making a package for it:
   #   tey new-app ../chat
   command("new-app", run: "generators/new.kex", description: "Create a new Metro application in a directory")
+
+  command("change", run: "tey plugin changesets:add", description: "Add a changeset")
+  command("release", run: "tey plugin changesets:release --also src/metro/generators/app.kex", description: "Open the release pull request")
+  command("publish", run: "tey plugin changesets:publish", description: "Publish the release")
 end
