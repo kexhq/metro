@@ -16,4 +16,4 @@ jobs:
   changesets:
     uses: kexhq/changesets/.github/workflows/package.yml@main
     with:
-      also: src/metro/generators/app.kex
+      version-files: src/metro/generators/app.kex

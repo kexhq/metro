@@ -9,7 +9,7 @@ package "metro" do
   tey("harmat", git: "https://github.com/kexhq/harmat", tag: "v0.5.1")
 
   group :dev do
-    tey("changesets", git: "https://github.com/kexhq/changesets", tag: "~> 0.1")
+    tey("changesets", git: "https://github.com/kexhq/changesets", tag: "~> 0.2")
   end
 
   # Metro's generators, as a Tey plugin: `tey generate metro:app` from a
@@ -31,6 +31,6 @@ package "metro" do
   command("new-app", run: "generators/new.kex", description: "Create a new Metro application in a directory")
 
   command("change", run: "tey plugin changesets:add", description: "Add a changeset")
-  command("release", run: "tey plugin changesets:release --also src/metro/generators/app.kex", description: "Open the release pull request")
+  command("release", run: "tey plugin changesets:release --version-files src/metro/generators/app.kex", description: "Open the release pull request")
   command("publish", run: "tey plugin changesets:publish", description: "Publish the release")
 end
