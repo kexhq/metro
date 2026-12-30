@@ -143,6 +143,9 @@ tey install                                          # asks to approve Harmat's
 tey server                                           # http://localhost:4000
 ```
 
+On Linux add `--unconfined` to `tey generate`: Tey runs plugins in a sandbox, and
+has one only on macOS.
+
 Metro is the only one to name. The generator writes the others into
 `package.kex`, at the releases this Metro was made with: Harmat for the
 database, and Shakespeare for the browser specs (`tey test:browser`).
