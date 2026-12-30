@@ -1,10 +1,11 @@
 {
   "version": 1,
-  "workspace": {"members": {"metro": "."}, "manifest_fingerprint": "4e512758ac4dbb6fb3d7e0df1524f9586bfcbe70208d9e75412bb1b05a1effdc"},
+  "workspace": {"members": {"metro": "."}, "manifest_fingerprint": "ab91c9e4befcf2f080bdc9509a94f0b93c72216b6e1458a20f3e6ea0c5808efc"},
   "toolchain": {"kex": "0.4.1", "kex_requirement": ">= 0.4.1", "otp": 29, "otp_requirement": ""},
   "packages": {
+    "changesets": {"version": "0.3.0", "source": "git", "git": "https://github.com/kexhq/changesets", "resolved": "refs/tags/v0.3.0", "commit": "186270882e786254030dfef655aad787b09fd3d1", "subdir": ".", "path": "", "sha256": "1c64b2999b1f8f75c598b74d0d06dc266e51e250713860fb766c0c66e9fc39b3", "groups": ["dev"], "dependencies": [], "plugins": {"changesets": "4de116ffa0cc0c5a9bcd579d06f2e568ff060a68138f37fe0a54820eec1b58be"}, "workspace": false},
     "harmat": {"version": "0.5.1", "source": "git", "git": "https://github.com/kexhq/harmat", "resolved": "v0.5.1", "commit": "e6e06fb0d4ab4f5b99720349b61c1456b5ef1a2c", "subdir": ".", "path": "", "sha256": "88249a6dab07211c7aea805638ce82c1d6353a83f5a31a1f98e2e429c100db8d", "groups": [], "dependencies": [], "plugins": {"harmat": "e814519349d9bc6158e6dea50d58aa87d068450254e48daca770411ef2de9949"}, "workspace": false},
-    "metro": {"version": "0.3.1", "source": "workspace", "git": "", "resolved": "", "commit": "", "subdir": "", "path": ".", "sha256": "", "groups": [], "dependencies": ["harmat"], "plugins": {"metro": "24dec164236925c6876de7909ea1933fcb7f57a699e725b6eb894bbfe90c51b8"}, "workspace": true}
+    "metro": {"version": "0.3.1", "source": "workspace", "git": "", "resolved": "", "commit": "", "subdir": "", "path": ".", "sha256": "", "groups": [], "dependencies": ["harmat", "changesets"], "plugins": {"metro": "24dec164236925c6876de7909ea1933fcb7f57a699e725b6eb894bbfe90c51b8"}, "workspace": true}
   },
-  "plugins": {"approvals": {"harmat": "e814519349d9bc6158e6dea50d58aa87d068450254e48daca770411ef2de9949"}}
+  "plugins": {"approvals": {"changesets": "4de116ffa0cc0c5a9bcd579d06f2e568ff060a68138f37fe0a54820eec1b58be", "harmat": "e814519349d9bc6158e6dea50d58aa87d068450254e48daca770411ef2de9949"}}
 }
