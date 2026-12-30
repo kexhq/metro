@@ -1,4 +1,8 @@
-# <img src="src/metro/wordmark.svg" height="72" alt="Metro">
+<p align="center">
+<img src="src/metro/wordmark.svg" height="111" alt="Metro">
+</p>
+
+[![CI](https://github.com/kexhq/metro/actions/workflows/ci.yml/badge.svg)](https://github.com/kexhq/metro/actions/workflows/ci.yml)
 
 A Rails- and Phoenix-like web framework for [Kex](https://github.com/kexhq/kex).
 Pages are rendered on the server and kept live over a WebSocket; forms are
