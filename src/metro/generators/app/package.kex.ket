@@ -4,7 +4,7 @@ params: [app: String, title: String, harmat: String, metro: String, shakespeare:
 package "<%= app %>" do
   version("0.1.0")
   description("<%= title %>")
-  kex(">= 0.4.0")
+  kex(">= 0.4.1")
 
   # The program starts in src/main.kex. The application's modules are in
   # folders of their own: App.* in app/, Config.* in config/, DB.* in db/.
