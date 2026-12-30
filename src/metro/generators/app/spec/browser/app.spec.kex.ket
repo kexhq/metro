@@ -19,7 +19,7 @@ foul withServer(work: String -> Any) -> Void do
 end
 
 describe("<%= title %> in a browser") do
-  it("signs somebody up and counts the presses of a button") do
+  it("signs somebody up, counts presses, signs them out and back in") do
     withServer do |address|
       let options = Shakespeare.Options { watch?: ENV.get("SHAKESPEARE_WATCH") == Just("1") }
       Shakespeare.withPage(options) do |page|
@@ -30,6 +30,16 @@ describe("<%= title %> in a browser") do
         Shakespeare.expect(page.locator("#app .net")).toHaveText("ada@example.com")
         page.locator("button[data-event=press]").click().try
         Shakespeare.expect(page.locator("#app dd")).toHaveText("1")
+
+        page.locator("form[action='/signout'] button").click().try
+        Shakespeare.expect(page.locator("h1")).toHaveText("Sign in")
+        page.goto(address).try
+        Shakespeare.expect(page.locator("h1")).toHaveText("Sign in")
+
+        page.locator("input[name=email]").fill("ada@example.com").try
+        page.locator("input[name=password]").fill("correct horse battery").try
+        page.locator("button[type=submit]").click().try
+        Shakespeare.expect(page.locator("#app .net")).toHaveText("ada@example.com")
         Ok(())
       end
     end
