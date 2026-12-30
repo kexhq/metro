@@ -16,8 +16,7 @@ using App.Controllers.Accounts, only: [register, registrationPage, signIn, signI
 using App.Controllers.Home, only: [show]
 using Metro.Live.Hub, only: [Hub]
 using Metro.Plugs, only: [providing]
-# Qualify get: a storage capability loaded by an app can shadow the import.
-using Metro.Router, only: [live, pipeline, post, scope, static]
+using Metro.Router, only: [get, live, pipeline, post, scope, static]
 
 # Built where the database is installed (src/main.kex): an action reaches the
 # `Harmat.Connection` that was in force when its route was written, not the
@@ -32,17 +31,17 @@ foul routes -> Metro.Router.Router do
     pipeline(:guests, [App.Controllers.Application.signedOut])
 
     # Metro's welcome page, until you have a page of your own to put here.
-    Metro.Router.get("/", Metro.Welcome.show("<%= title %>", [("Register", "/register"), ("Sign in", "/signin")]))
+    get("/", Metro.Welcome.show("<%= title %>", [("Register", "/register"), ("Sign in", "/signin")]))
 
     scope "/", via: [:application, :browser, :guests] do
-      Metro.Router.get("/signin", ~signInPage)
+      get("/signin", ~signInPage)
       post("/signin", ~signIn)
-      Metro.Router.get("/register", ~registrationPage)
+      get("/register", ~registrationPage)
       post("/register", ~register)
     end
 
     scope "/", via: [:application, :browser, :members] do
-      Metro.Router.get("/home", ~show)
+      get("/home", ~show)
       post("/signout", ~signOut)
       # The home page kept current: events in, markup out. Behind the same
       # plugs as the page, so a socket from another site, or from nobody, is
