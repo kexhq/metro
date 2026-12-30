@@ -14,6 +14,9 @@
 
   let socket = null;
   let attempts = 0;
+  // What happened before the page was first connected, in order: sent once it
+  // is. `null` from then on.
+  let early = [];
   let typing = null;
 
   // Where the connection state shows. It may be inside the live region —
@@ -34,6 +37,9 @@
     socket.addEventListener("open", () => {
       attempts = 0;
       show("live", "Live");
+      const waiting = early || [];
+      early = null;
+      waiting.forEach(send);
       // A reconnect starts a new session on the server, which knows nothing
       // of a form left open here; sending it back restores the draft.
       const form = app.querySelector("form[data-live]:not([data-live-quiet])");
@@ -202,7 +208,8 @@
   let attending = null;
   function attend(always) {
     const now = document.visibilityState === "visible" && document.hasFocus();
-    if (!always && now === attending) return;
+    // The socket says it when it opens, so there is nothing to keep till then.
+    if (!always && (early || now === attending)) return;
     attending = now;
     send({ event: "attention", on: String(now) });
   }
@@ -240,16 +247,22 @@
     send({ event: "visit", path: here() });
   });
 
+  // Whether the server gets the event: at once, or when the page is first
+  // connected. One that happens while a connection is lost is dropped, since
+  // the next one starts a new session on the server.
   function send(fields) {
     if (socket && socket.readyState === WebSocket.OPEN) {
       socket.send(new URLSearchParams(fields).toString());
+      return true;
     }
+    if (early) early.push(fields);
+    return Boolean(early);
   }
 
   function sendForm(form, event) {
     const fields = new URLSearchParams(new FormData(form));
     fields.set("event", event);
-    send(fields);
+    return send(fields);
   }
 
   // --- Events -------------------------------------------------------------
@@ -352,11 +365,12 @@
     submission.preventDefault();
     clearTimeout(typing);
     if (pending === form) pending = null;
-    sendForm(form, form.dataset.live);
+    const sent = sendForm(form, form.dataset.live);
     // `data-live-reset`: a form that is sent and then empty again — a message
     // box. The server's reply cannot clear it, because what the person is
-    // typing into is left alone when the page is patched.
-    if (form.hasAttribute("data-live-reset")) form.reset();
+    // typing into is left alone when the page is patched. One that could
+    // not be sent keeps what was written.
+    if (sent && form.hasAttribute("data-live-reset")) form.reset();
     typed = 0;
   });
 
