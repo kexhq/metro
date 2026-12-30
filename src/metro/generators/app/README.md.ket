@@ -20,7 +20,8 @@ Erlang's own part of ODBC into `db/odbc` if it is missing; before `tey test` or
 ## Layout
 
 ```
-main.kex            boot, and the server / migrate / rollback commands
+src/
+  main.kex          boot, and the server / migrate / rollback commands
 app/
   models/           records, no database code
   forms/            what a form's fields must satisfy

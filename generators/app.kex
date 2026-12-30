@@ -47,11 +47,7 @@ main do
     metro: metro.empty? then defaults.metro else Metro.Generators.App.branchOf(metro),
     harmat: harmat.empty? then defaults.harmat else Metro.Generators.App.branchOf(harmat)
   }
-  let writes = Metro.Generators.App.files(name, sources).map { |(path, content)| { kind: "write", path: path, content: content } }
-  # `tey init` leaves a src/main.kex behind; a Metro app's entrypoint is at
-  # the root and its modules are in the folders package.kex names, so the
-  # file goes.
-  let operations = writes + [{ kind: "delete", path: "src/main.kex", content: "" }]
+  let operations = Metro.Generators.App.files(name, sources).map { |(path, content)| { kind: "write", path: path, content: content } }
   # Tey prints the message once the files are written.
   IO.printLine(JSON.stringify({ version: 1, operations: operations, message: Metro.Generators.App.NEXT_STEPS }))
 end

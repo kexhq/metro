@@ -6,10 +6,10 @@ package "<%= app %>" do
   description("<%= title %>")
   kex(">= 0.4.0")
 
-  # The application is laid out from its top: the entrypoint, and beside it
-  # the folders its modules are in — App.* in app/, Config.* in config/,
-  # DB.* in db/. A folder added later (lib/, say) is added here too.
-  target("<%= app %>", entrypoint: "main.kex", default: true)
+  # The program starts in src/main.kex. The application's modules are in
+  # folders of their own: App.* in app/, Config.* in config/, DB.* in db/.
+  # A folder added later (lib/, say) is added here too.
+  target("<%= app %>", entrypoint: "src/main.kex", default: true)
   sources(["app", "config", "db"])
   # `tey console` enters these first: queries go to this environment's
   # database.

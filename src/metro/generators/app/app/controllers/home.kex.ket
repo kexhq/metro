@@ -18,7 +18,7 @@ foul connect(request: WebRequest, socket: Net.HTTP.WebSocket.Connection) -> Void
   let user = userFor(request)
   Metro.Live.Socket.attached(
     socket, hubFor(request), user.id, App.Live.Tab.Tab {},
-    do |tab, event| App.Live.Home.handleEvent(tab, event) end,
-    do |tab| App.Live.Home.markup(user, tab) end
+    { |tab, event| App.Live.Home.handleEvent(tab, event) },
+    { |tab| App.Live.Home.markup(user, tab) }
   )
 end

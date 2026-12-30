@@ -5,9 +5,8 @@ using App.Live.Tab, only: [Tab]
 using App.Models.User, only: [User]
 
 # The application as it is linked for serving: the routes are built, so
-# the router and Net.HTTP are part of the program, and every repository method
-# is called through the sign-in flow. Some names only stop resolving once the
-# HTTP stack is linked in (kexhq/kex#451); this spec is the tripwire.
+# the router and Net.HTTP are part of the program, and every repository function
+# is called through the sign-in flow.
 describe("<%= title %>") do
   it("has one migration history that matches db/schema") do
     Assert.equal(Harmat.Table.drift(DB.Schema.tables, DB.Migrations.all), [])

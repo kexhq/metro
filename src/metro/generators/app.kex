@@ -97,7 +97,7 @@ private do
     ("db/schema.kex", Template.text(Kex.embed("app/db/schema.kex.ket"))),
     ("db/schema/sessions.kex", Template.text(Kex.embed("app/db/schema/sessions.kex.ket"))),
     ("db/schema/users.kex", Template.text(Kex.embed("app/db/schema/users.kex.ket"))),
-    ("main.kex", Template.text(Kex.embed("app/main.kex.ket"))),
+    ("src/main.kex", Template.text(Kex.embed("app/src/main.kex.ket"))),
     ("public/app.css", Template.text(Kex.embed("app/public/app.css.ket"))),
     ("script/database.sh", Template.text(Kex.embed("app/script/database.sh.ket"))),
     ("script/setup-odbc.sh", Template.text(Kex.embed("app/script/setup-odbc.sh.ket"))),
