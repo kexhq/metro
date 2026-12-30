@@ -31,4 +31,24 @@ package "<%= app %>" do
   group :browser do
     tey("shakespeare", <%= shakespeare %>)
   end
+
+  # Changesets can write a changelog and make the releases of this application on
+  # GitHub: https://github.com/kexhq/changesets
+  #
+  # To use it, uncomment the lines below, and then run:
+  #   tey install --approve-plugins
+  #   tey generate changesets:gh-workflow
+  #
+  # It works after your tests have passed on GitHub, so the repository also needs a
+  # workflow called CI, which runs them on pushes to main and on pull requests.
+  #
+  # Describe each change with:
+  #   tey change --bump patch --message "What changed"
+  #
+  # group :dev do
+  #   tey("changesets", git: "https://github.com/kexhq/changesets", tag: "~> 0.3")
+  # end
+  # command("change", run: "tey plugin changesets:add", description: "Add a changeset")
+  # command("release", run: "tey plugin changesets:release", description: "Open the release pull request")
+  # command("publish", run: "tey plugin changesets:publish", description: "Publish the release")
 end
