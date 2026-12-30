@@ -23,6 +23,42 @@ sed "s|tey(\"metro\", .*|tey(\"metro\", path: \"$metro\")|" package.kex > packag
 mv package.kex.new package.kex
 grep -q "path: \"$metro\"" package.kex || { echo "check-app: package.kex does not name Metro" >&2; exit 1; }
 
-sh script/setup-odbc.sh db/odbc
 tey install --approve-plugins
+tey odbc
 tey test
+if [ -n "${CHECK_BROWSER:-}" ]; then tey test:browser; fi
+
+# Signing up in a server just started, as the first person to open the new
+# application does. The application's specs cannot stand in for this: they
+# have used its models by then, and a type nothing has used yet is where a
+# query went wrong (kexhq/kex#1696).
+port="${CHECK_PORT:-4390}"
+base="http://127.0.0.1:$port"
+log="$work/server.log"
+fail() { echo "check-app: $1" >&2; cat "$log" >&2; exit 1; }
+
+DATABASE_DSN="Driver=${SQLITE_DRIVER:-/opt/homebrew/lib/libsqlite3odbc.dylib};Database=$work/signup.sqlite3" \
+  PORT="$port" tey server > "$log" 2>&1 < /dev/null &
+server=$!
+trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$work"' EXIT HUP INT TERM
+
+tries=0
+until curl -fs -o /dev/null "$base/signin"; do
+  kill -0 "$server" 2>/dev/null || fail "the server stopped before it answered"
+  tries=$((tries + 1))
+  [ "$tries" -lt 60 ] || fail "the server never answered"
+  sleep 1
+done
+
+answer=$(curl -s -c "$work/cookies" -o "$work/answer.html" -w '%{http_code}' -H "Origin: $base" \
+  --data-urlencode "email=ada@example.com" --data-urlencode "password=correct horse battery" "$base/register")
+[ "$answer" = 303 ] || { cat "$work/answer.html" >&2; fail "signing up answered $answer, not 303"; }
+curl -s -b "$work/cookies" "$base/" | grep -q "ada@example.com" || fail "the home page does not know who signed up"
+
+# What goes wrong is said on the page, and in the log.
+answer=$(curl -s -o "$work/answer.html" -w '%{http_code}' -H "Origin: $base" \
+  --data-urlencode "email=ada@example.com" --data-urlencode "password=not the password" "$base/signin")
+[ "$answer" = 422 ] || fail "a wrong password answered $answer, not 422"
+grep -q "do not match an account" "$work/answer.html" || fail "the page does not say the password was wrong"
+grep -q "POST /signin.*422" "$log" || fail "the log does not say a sign-in was refused"
+echo "check-app: signed up in a new application"

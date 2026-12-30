@@ -43,13 +43,19 @@ foul served(store: Server<DB.Store.Store>) -> Void do
   let bindHost = Metro.Environment.host()
   let environment = Metro.Environment.current().map { |running| running.label }.or("")
   IO.printLine("<%= title %> (${environment}) is on http://${bindHost == "0.0.0.0" then "localhost" else bindHost}:${port}")
+  # In development every request and query is printed, with what came of it.
+  let shown? = Metro.Environment.current() == Ok(Metro.Environment.Development)
   # Everything that serves is made in here, the routes included: this is
   # where the store becomes the database every query reaches.
   with Harmat.Connection = DB.Store.StoreConnection { store: store } do
-    let site = Config.Routes.routes(Process.spawn(Metro.Live.Hub.Hub {}))
-    match site.start(bindHost, port) do
-      Ok(_) => ()
-      Error(reason) => failed("cannot serve on ${bindHost}:${port}: ${reason}")
+    with Harmat.Logger = Harmat.Log.Console { shown?: shown? } do
+      with Metro.Logger = Metro.Log.Console { shown?: shown? } do
+        let site = Config.Routes.routes(Process.spawn(Metro.Live.Hub.Hub {}))
+        match site.start(bindHost, port) do
+          Ok(_) => ()
+          Error(reason) => failed("cannot serve on ${bindHost}:${port}: ${reason}")
+        end
+      end
     end
   end
 end

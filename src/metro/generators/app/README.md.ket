@@ -6,12 +6,16 @@ params: [app: String, title: String]
 A [Metro](https://github.com/kexhq/metro) application.
 
 ```sh
-sh script/setup.sh # once: dependencies, the ODBC port program
-tey server         # http://127.0.0.1:4000 — register, then you are in
-tey test
+tey install        # once
+tey server         # http://localhost:4000: register, then you are in
+tey test           # what needs no browser
+tey test:browser   # in a headless Chrome; `tey test:inspect` shows it
 ```
 
-Needs unixODBC and a SQLite ODBC driver (`brew install unixodbc sqliteodbc`).
+Needs unixODBC and a SQLite ODBC driver: `brew install unixodbc sqliteodbc`, or
+on Debian `apt install unixodbc-dev libsqliteodbc gcc curl`. `tey server` builds
+Erlang's own part of ODBC into `db/odbc` if it is missing; before `tey test` or
+`tey console` in a new checkout, `tey odbc` does.
 
 ## Layout
 

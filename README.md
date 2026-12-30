@@ -7,8 +7,7 @@ server-side sessions.
 
 Metro was extracted from a working application and holds what that
 application needed and nothing speculative. It routes requests itself, on
-Kex's `Net.HTTP`; the database is [Harmat](https://github.com/kexhq/harmat)'s,
-and Metro does not depend on it.
+Kex's `Net.HTTP`; the database is [Harmat](https://github.com/kexhq/harmat)'s.
 
 | | |
 | --- | --- |
@@ -125,29 +124,33 @@ what differs between environments — which database, say — it decides from
 Metro ships a generator for the skeleton every application shares: the
 Rails-style layout (`app/`, `config/`, `db/`), a database store with users
 and sessions migrations, registration and sign-in behind plugs, one live page
-to start from, a setup script, a smoke spec, and a `Dockerfile` and
+to start from, specs, one of them in a browser, and a `Dockerfile` and
 `docker-compose.yml` that run the application beside PostgreSQL.
 
-It is a Tey plugin, `metro:app`, run from a package that depends on Metro:
-
 ```sh
-mkdir chat && cd chat
-tey init chat --app
-tey add harmat --git https://github.com/kexhq/harmat --branch main
-tey add metro --git https://github.com/kexhq/metro --branch main   # asks to approve the plugin
-tey generate metro:app --force     # --force: it replaces what `tey init` wrote
-sh script/setup.sh                 # dependencies, the ODBC port program
-tey server                         # http://127.0.0.1:4000
+tey new chat --app && cd chat
+tey add metro --git https://github.com/kexhq/metro   # asks to approve its plugin
+tey generate metro:app --force                       # replaces what `tey new` wrote
+tey install                                          # asks to approve Harmat's
+tey server                                           # http://localhost:4000
 ```
 
+Metro is the only one to name. The generator writes the others into
+`package.kex`, at the releases this Metro was made with: Harmat for the
+database, and Shakespeare for the browser specs (`tey test:browser`).
+
+The database is reached through ODBC, which each machine needs once: `brew
+install unixodbc sqliteodbc`, or on Debian `apt install unixodbc-dev
+libsqliteodbc gcc curl`. Homebrew's Erlang comes without its own part of ODBC;
+`tey server` builds it into `db/odbc` the first time.
+
 `--name chat_room` names the app differently from its directory; `--metro`
-and `--harmat` give other sources for those two dependencies.
+and `--harmat` take those two from another git address, at its main branch.
 
 Once the app exists, Harmat's plugin adds migrations to it:
 `tey generate harmat:migration --name add_channels --force`.
 
-`tey generate` needs a Tey that has it (newer than 0.2.1). From a Metro
-checkout the same generator also runs in one step, with any Tey:
+From a Metro checkout the same generator runs in one step:
 
 ```sh
 tey new-app ../chat

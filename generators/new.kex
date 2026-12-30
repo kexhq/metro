@@ -48,19 +48,16 @@ main(args) do
   let harmat = flag(args, "--harmat")
   let sources = Sources {
     ...defaults,
-    metro: metro.empty? then defaults.metro else metro,
-    harmat: harmat.empty? then defaults.harmat else harmat
+    metro: metro.empty? then defaults.metro else Metro.Generators.App.branchOf(metro),
+    harmat: harmat.empty? then defaults.harmat else Metro.Generators.App.branchOf(harmat)
   }
   IO.printLine("Creating ${Metro.Generators.App.titled(name)} in ${directory}")
   FS.Directory.create(directory)
   let files = Metro.Generators.App.files(name, sources)
   let done = files.filter { |file| written(directory, file) }
-  ["script/setup.sh", "script/setup-odbc.sh"].each { |script| FS.File.changeMode(FS.Path.join(directory, script), 493) }
+  FS.File.changeMode(FS.Path.join(directory, "script/setup-odbc.sh"), 493)
   IO.printLine("${done.count} of ${files.count} files written.")
   IO.printLine("")
-  IO.printLine("Next:")
-  IO.printLine("  cd ${directory}")
-  IO.printLine("  git init")
-  IO.printLine("  sh script/setup.sh")
-  IO.printLine("  tey server")
+  IO.printLine("cd ${directory}")
+  IO.printLine(Metro.Generators.App.NEXT_STEPS)
 end

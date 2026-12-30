@@ -1,0 +1,40 @@
+---
+params: [app: String, title: String]
+---
+using Shakespeare
+
+# The application in a browser, served on a port of its own from a database
+# of its own. `tey test:browser` runs this in a headless Chrome, and
+# `tey test:inspect` in one you can follow.
+foul withServer(work: String -> Any) -> Void do
+  let Ok(folder) = FS.Directory.createTemporary("<%= app %>-browser")
+  let Ok(store) = DB.Store.started(Config.Database.sqlite(FS.Path.join(folder, "app.sqlite3")))
+  let Ok(_) = DB.Store.migrate(store)
+  with Harmat.Connection = DB.Store.StoreConnection { store: store } do
+    let site = Config.Routes.routes(Process.spawn(Metro.Live.Hub.Hub {}))
+    let Ok(anyPort) = Net.Port.from(0)
+    let Ok(server) = Net.HTTP.Server.start(Net.Socket.TCP.Endpoint.loopback(anyPort), site.httpRouter)
+    work("http://127.0.0.1:${Net.HTTP.Server.localAddress(server).port.value}")
+    Net.HTTP.Server.stop(server)
+  end
+  FS.Directory.deleteAll(folder)
+  ()
+end
+
+describe("<%= title %> in a browser") do
+  it("signs somebody up and counts the presses of a button") do
+    withServer do |address|
+      let options = Shakespeare.Options { watch?: ENV.get("SHAKESPEARE_WATCH") == Just("1") }
+      Shakespeare.withPage(options) do |page|
+        page.goto("${address}/register").try
+        page.locator("input[name=email]").fill("ada@example.com").try
+        page.locator("input[name=password]").fill("correct horse battery").try
+        page.locator("button[type=submit]").click().try
+        Shakespeare.expect(page.locator("#app .net")).toHaveText("ada@example.com")
+        page.locator("button[data-event=press]").click().try
+        Shakespeare.expect(page.locator("#app dd")).toHaveText("1")
+        Ok(())
+      end
+    end
+  end
+end
