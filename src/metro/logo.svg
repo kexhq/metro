@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Metro">
-  <circle cx="32" cy="32" r="30.75" fill="none" stroke="#1f6f5c" stroke-width="2.5"/>
-  <circle cx="32" cy="32" r="26.5" fill="#1f6f5c"/>
-  <path fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" d="M16 44V20L32 34.500 48 20V44M22.500 44V33.500L32 42 41.500 33.500V44"/>
+  <circle cx="32" cy="32" r="29.65" fill="none" stroke="#1f6f5c" stroke-width="4.7"/>
+  <circle cx="32" cy="32" r="24.5" fill="#1f6f5c"/>
+  <path fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M17.200 43.100V20.900L32 34.300 46.800 20.900V43.100M23.200 43.100V33.400L32 41.250 40.800 33.400V43.100"/>
 </svg>

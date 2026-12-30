@@ -1,6 +1,4 @@
-<img src="src/metro/logo.svg" width="72" alt="">
-
-# Metro
+# <img src="src/metro/wordmark.svg" height="72" alt="Metro">
 
 A Rails- and Phoenix-like web framework for [Kex](https://github.com/kexhq/kex).
 Pages are rendered on the server and kept live over a WebSocket; forms are

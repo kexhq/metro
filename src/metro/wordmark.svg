@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 206 64" role="img" aria-label="Metro">
+  <style>.word { stroke: #1f6f5c } @media (prefers-color-scheme: dark) { .word { stroke: #5cc2a6 } }</style>
+  <circle cx="32" cy="32" r="29.65" fill="none" stroke="#1f6f5c" stroke-width="4.7"/>
+  <circle cx="32" cy="32" r="24.5" fill="#1f6f5c"/>
+  <path fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M17.200 43.100V20.900L32 34.300 46.800 20.900V43.100M23.200 43.100V33.400L32 41.250 40.800 33.400V43.100"/>
+  <path class="word" fill="none" stroke-width="5" stroke-linejoin="round" d="M78 48.500V16L93 32 108 16V48.500M118 36H138A10 10 0 1 0 135 43M147 17V39Q147 46 154 46H157M141.500 26H157M165 48.500V23.500M165 37Q165 26 175 26M180 36a10 10 0 1 0 20 0a10 10 0 1 0-20 0"/>
+</svg>
