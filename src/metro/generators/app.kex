@@ -13,13 +13,32 @@
 # generator, the stand-in command (generators/new.kex).
 module Metro.Generators.App
 
-# Where a new app's dependencies come from.
+# Where a new app's dependencies come from, as `tey(...)` takes it: the
+# releases this Metro was made with. spec/generator.spec.kex holds them to
+# package.kex.
 record Sources do
-  harmat : String = "https://github.com/kexhq/harmat"
-  harmatBranch : String = "main"
-  metro : String = "https://github.com/kexhq/metro"
-  metroBranch : String = "main"
+  metro : String = `git: "https://github.com/kexhq/metro", tag: "v0.2.1"`
+  harmat : String = `git: "https://github.com/kexhq/harmat", tag: "v0.4.0"`
+  shakespeare : String = `git: "https://github.com/kexhq/shakespeare", tag: "v0.1.1"`
 end
+
+# A dependency from another place: the main branch of a git address.
+let branchOf(address: String) -> String = `git: "` + address + `", branch: "main"`
+
+# Said once the files are written.
+let NEXT_STEPS = `
+Next:
+  tey install --approve-plugins
+  tey server                       http://localhost:4000
+
+The database is reached through ODBC. Install it once on each machine:
+  macOS    brew install unixodbc sqliteodbc
+  Debian   apt install unixodbc-dev libsqliteodbc gcc curl
+Erlang from Homebrew comes without its own part of ODBC: tey server builds that
+into db/odbc the first time, and tey odbc does the same by hand.
+
+tey test:browser needs Chrome or Chromium.
+`
 
 # Whether a name can be an application's: lower-case letters, digits and
 # underscores, starting with a letter — it becomes a package name and a
@@ -42,7 +61,7 @@ let files(name, sources) do
   let written = templates().map { |template|
     match template do (path, render) => (path, render(name, title)) end
   }
-  written + [("package.kex", manifest(name, title, sources.harmat, sources.harmatBranch, sources.metro, sources.metroBranch))]
+  written + [("package.kex", manifest(name, title, sources.harmat, sources.metro, sources.shakespeare))]
 end
 
 private do
@@ -88,8 +107,8 @@ private do
     ("main.kex", Template.text(Kex.embed("app/main.kex.ket"))),
     ("public/app.css", Template.text(Kex.embed("app/public/app.css.ket"))),
     ("script/setup-odbc.sh", Template.text(Kex.embed("app/script/setup-odbc.sh.ket"))),
-    ("script/setup.sh", Template.text(Kex.embed("app/script/setup.sh.ket"))),
     ("spec/app.spec.kex", Template.text(Kex.embed("app/spec/app.spec.kex.ket"))),
+    ("spec/browser/app.spec.kex", Template.text(Kex.embed("app/spec/browser/app.spec.kex.ket"))),
     ("spec/console.spec.kex", Template.text(Kex.embed("app/spec/console.spec.kex.ket")))
   ]
 end

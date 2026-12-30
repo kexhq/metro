@@ -33,7 +33,7 @@ describe("Metro.Generators.App") do
     Assert.truthy(written("package.kex").contains?("command(\"db:create\", run: \"sh script/database.sh create\""))
     Assert.truthy(written("package.kex").contains?("command(\"db:drop\", run: \"sh script/database.sh drop\""))
     Assert.truthy(written("script/database.sh").contains?("create|drop"))
-    Assert.truthy(written("package.kex").contains?("tey(\"harmat\", git: \"https://github.com/kexhq/harmat\""))
+    Assert.truthy(written("package.kex").contains?("command(\"test:inspect\""))
     Assert.truthy(written("README.md").startsWith?("# ChatRoom"))
     # A page of the application is a template itself: its front matter and
     # its tags are the application's, not the generator's.
@@ -54,5 +54,13 @@ describe("Metro.Generators.App") do
     Assert.truthy(written("db/schema/sessions.kex").contains?("let definition = Harmat.Table.define :sessions do |t|"))
     # Nothing of the generator's own is left in what it writes.
     Assert.falsy(files.any? { |file| match file do (_, text) => text.contains?("<%= app %>") || text.contains?("<%= title %>") end })
+  end
+
+  it("pins an application to this Metro and the Harmat it uses") do
+    let manifest = FS.File.read("package.kex").or("")
+    let version = manifest.lines.find(&.trim.startsWith?("version(")).or("").split("\"").at(1).or("")
+    Assert.truthy(Sources {}.metro.endsWith?("tag: \"v${version}\""))
+    Assert.truthy(manifest.contains?("tey(\"harmat\", ${Sources {}.harmat})"))
+    Assert.truthy(written("package.kex").contains?("tey(\"harmat\", ${Sources {}.harmat})"))
   end
 end

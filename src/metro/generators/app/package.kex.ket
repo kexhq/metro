@@ -1,5 +1,5 @@
 ---
-params: [app: String, title: String, harmat: String, harmatBranch: String, metro: String, metroBranch: String]
+params: [app: String, title: String, harmat: String, metro: String, shakespeare: String]
 ---
 package "<%= app %>" do
   version("0.1.0")
@@ -15,13 +15,20 @@ package "<%= app %>" do
   # database.
   console(init: "config/console.init")
 
-  command("server", run: "tey run server", description: "Migrate, then serve on http://localhost:4000")
+  # Erlang's ODBC program is built first, where Erlang came without it.
+  command("server", run: "sh script/setup-odbc.sh db/odbc && tey run server", description: "Migrate, then serve on http://localhost:4000")
   command("db:migrate", run: "tey run migrate", description: "Run the migrations this database has not run")
   command("db:rollback", run: "tey run rollback", description: "Undo the newest migration (or the newest N)")
   command("db:create", run: "sh script/database.sh create", description: "Create this environment's SQLite database file")
   command("db:drop", run: "sh script/database.sh drop", description: "Drop this environment's SQLite database file")
-  command("odbc", run: "sh script/setup-odbc.sh db/odbc", description: "Build Erlang's ODBC port program into db/odbc, once")
+  command("odbc", run: "sh script/setup-odbc.sh db/odbc && echo ODBC is ready", description: "Build Erlang's ODBC program, if it is missing")
+  command("test:browser", run: "tey test spec/browser/app.spec.kex", description: "Run the browser specs in a headless Chrome")
+  command("test:inspect", run: "SHAKESPEARE_WATCH=1 tey test spec/browser/app.spec.kex", description: "Run the browser specs in a visible Chrome, slowed down to follow them")
 
-  tey("harmat", git: "<%= harmat %>", branch: "<%= harmatBranch %>")
-  tey("metro", git: "<%= metro %>", branch: "<%= metroBranch %>")
+  tey("harmat", <%= harmat %>)
+  tey("metro", <%= metro %>)
+
+  group :browser do
+    tey("shakespeare", <%= shakespeare %>)
+  end
 end

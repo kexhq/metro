@@ -41,12 +41,14 @@ odbc_app=$(basename "$odbc_lib")
 otp_version=$(cat "$root/releases/$(release_of "$erl")/OTP_VERSION")
 
 if [ -x "$odbc_lib/priv/bin/odbcserver" ]; then
-  echo "setup-odbc: $erl (OTP $otp_version) already ships odbcserver; nothing to do."
   exit 0
 fi
 
+# Built before, for this Erlang.
+if [ -x "$out/$odbc_app/priv/bin/odbcserver" ]; then exit 0; fi
+
 prefix=$(brew --prefix unixodbc 2>/dev/null || echo /usr)
-[ -f "$prefix/include/sql.h" ] || { echo "setup-odbc: unixODBC headers not found (brew install unixodbc)" >&2; exit 1; }
+[ -f "$prefix/include/sql.h" ] || { echo "setup-odbc: unixODBC is missing. Install it with: brew install unixodbc sqliteodbc (on Debian: apt install unixodbc-dev libsqliteodbc)" >&2; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

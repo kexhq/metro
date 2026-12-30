@@ -28,7 +28,7 @@ foul register(email, password) do
 
   let address = App.Forms.Credentials.normalized(email)
   match Users.credentials(address) do
-    Error(reason) => Error([reason])
+    Error(reason) => broken("register", reason)
     Ok(Just(_)) => Error(["An account with that email already exists. Sign in instead."])
     Ok(None) => enrolled(User { id: Metro.Id.generate(prefix: "u"), email: address }, password)
   end
@@ -39,7 +39,7 @@ end
 signIn : String -> String -> Result<String, [String]>
 foul signIn(email, password) do
   match Users.credentials(App.Forms.Credentials.normalized(email)) do
-    Error(reason) => Error([reason])
+    Error(reason) => broken("sign in", reason)
     Ok(None) => do
       Metro.Auth.Password.wasted(password)
       return Error([REFUSED])
@@ -62,10 +62,17 @@ foul current(Just(token)) do
       end
       match Users.member(userId) do
         Ok(found) => found
-        Error(_) => None
+        Error(reason) => do
+          broken("session", reason)
+          None
+        end
       end
     end
-    _ => None
+    Ok(None) => None
+    Error(reason) => do
+      broken("session", reason)
+      None
+    end
   end
 end
 
@@ -81,7 +88,7 @@ private do
   # Stores the account and signs it in.
   foul enrolled(user: User, password: String) -> Result<String, [String]> do
     match Users.enroll(user, Metro.Auth.Password.hashed(password)) do
-      Error(_) => Error(["An account with that email already exists. Sign in instead."])
+      Error(reason) => broken("register", reason)
       Ok(_) => admitted(user.id)
     end
   end
@@ -94,7 +101,14 @@ private do
     let token = Metro.Auth.Token.fresh()
     match Sessions.admit(Metro.Auth.Token.digest(token), userId, now() + LIFETIME) do
       Ok(_) => Ok(token)
-      Error(reason) => Error([reason])
+      Error(reason) => broken("sign in", reason)
     end
+  end
+
+  # The database failed. Why goes to the server's log and not to the browser,
+  # since it can name tables and columns.
+  foul broken(doing: String, reason: String) -> Result<String, [String]> do
+    IO.printError("${doing}: ${reason}")
+    return Error(["Something went wrong on our side. Please try again."])
   end
 end

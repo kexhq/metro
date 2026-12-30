@@ -50,11 +50,14 @@ jobs:
     env:
       # The SQLite ODBC driver by the name Debian registers it under.
       SQLITE_DRIVER: SQLite3
+      # The browser spec too, in Debian's Chromium.
+      CHROME_PATH: /usr/bin/chromium
+      CHECK_BROWSER: "1"
     steps:
-      - name: Install git and the SQLite ODBC driver
+      - name: Install git, curl, the SQLite ODBC driver and Chromium
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates unixodbc libsqliteodbc
+          apt-get install -y --no-install-recommends git ca-certificates curl unixodbc libsqliteodbc chromium fonts-liberation procps
 
       - uses: actions/checkout@v4
 
