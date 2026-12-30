@@ -17,7 +17,7 @@ module Metro.Generators.App
 # releases this Metro was made with. spec/generator.spec.kex holds them to
 # package.kex.
 record Sources do
-  metro       : String = `git: "https://github.com/kexhq/metro", tag: "v0.3.1"`
+  metro       : String = `git: "https://github.com/kexhq/metro", tag: "v0.3.2"`
   harmat      : String = `git: "https://github.com/kexhq/harmat", tag: "v0.5.1"`
   shakespeare : String = `git: "https://github.com/kexhq/shakespeare", tag: "v0.1.1"`
 end
