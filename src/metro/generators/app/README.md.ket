@@ -3,75 +3,256 @@ params: [app: String, title: String]
 ---
 # <%= title %>
 
-A [Metro](https://github.com/kexhq/metro) application.
+A web application in [Kex](https://github.com/kexhq/kex), made with
+[Metro](https://github.com/kexhq/metro). User registration, sign in and
+sign out work out of the box. Pages are rendered on the server, and the home page stays live
+over a WebSocket.
+
+## Getting started
+
+To set up the database, you will have to install ODBC like this:
 
 ```sh
-tey install        # once
-tey server         # http://localhost:4000: the welcome page; register from there
-tey test           # what needs no browser
-tey test:browser   # in a headless Chrome; `tey test:inspect` shows it
+# macOS
+brew install unixodbc sqliteodbc
+
+# Debian, Ubuntu
+apt install unixodbc-dev libsqliteodbc gcc curl
+export SQLITE_DRIVER=SQLite3     # what Debian calls the driver
 ```
 
-Needs unixODBC and a SQLite ODBC driver: `brew install unixodbc sqliteodbc`, or
-on Debian `apt install unixodbc-dev libsqliteodbc gcc curl`. `tey server` builds
-Erlang's own part of ODBC into `db/odbc` if it is missing; before `tey test` or
-`tey console` in a new checkout, `tey odbc` does.
+Then, in the project's folder, run:
 
-## Layout
-
-```
-src/
-  main.kex          boot, and the server / migrate / rollback commands
-app/
-  models/           records, no database code
-  forms/            what a form's fields must satisfy
-  services/         authentication: register, sign in, sign out
-  live/             pages kept live over a WebSocket; a tab's state
-  views/            view code and the .ket templates beside it
-config/
-  database.kex      environment -> connection string
-  routes.kex        every URL, and who may reach it
-db/
-  schema/           tables, declared
-  migrate/          one numbered migration per file
-  migrations.kex    the list of them, in order
-  repositories/     the only code that knows rows
-public/             app.css
-spec/
+```sh
+tey install
+tey server
 ```
 
-## Database
+Now you can open <http://localhost:4000> and register. The database is an SQLite file,
+`db/development.sqlite3`. Migrations run automatically when the server starts.
 
-`tey db:create` and `tey db:drop` create or remove the SQLite file selected
-by `METRO_ENV`, or a SQLite `DATABASE_DSN`. `db:drop` refuses to remove a
-file while a process has it open. PostgreSQL databases are managed by
-PostgreSQL and are unaffected by these commands.
+## Commands
 
-| `METRO_ENV` | Database |
+| Command | |
 | --- | --- |
-| `development` (default) | SQLite, `db/development.sqlite3` |
-| `test` | SQLite, `db/test.sqlite3` |
-| `production` | whatever `DATABASE_DSN` names |
+| `tey server` | runs the migrations and starts the server |
+| `tey test` | runs the specs, except the browser ones |
+| `tey test:browser` | runs the browser specs in a headless Chrome or Chromium |
+| `tey test:inspect` | the same, but you can watch it in a browser window |
+| `tey console` | opens a console with your app and its database |
+| `tey db:migrate` | runs the new migrations |
+| `tey db:rollback` | undoes the last migration, or the last three with `tey db:rollback 3` |
+| `tey db:create`, `tey db:drop` | create or delete the SQLite database (they don't touch PostgreSQL) |
+| `tey odbc` | builds the ODBC part of Erlang, which is missing from Homebrew's version. `tey server` does this for you, but run it once if you start with `tey test` or `tey console` |
 
-```sh
-tey db:create
-tey db:migrate
-tey db:rollback
-tey db:drop  # when you want a clean database
+## Where things are
+
+```
+app/
+  controllers/      the actions behind each address
+  views/            the pages, as .ket templates
+  live/             the live pages and their events
+  models/           your data, as records
+  forms/            validation rules for forms
+  services/         registration, sign in and sign out
+config/
+  routes.kex        all the routes, and who can open them
+  database.kex      the database for each environment
+  console.init      what `tey console` runs first
+db/
+  schema/           the current tables
+  migrate/          the migrations, one file each
+  migrations.kex    the list of migrations
+  repositories/     the database queries
+public/             static files, like app.css
+spec/               the specs, with the browser ones in spec/browser/
+src/main.kex        where the program starts
 ```
 
-## Docker
+A module is named after its file: `App.Models.User` is `app/models/user.kex`.
 
-```sh
-docker compose up --build    # http://localhost:4000, on PostgreSQL
+## How it works with Metro
+
+[Metro](https://github.com/kexhq/metro) is the web framework: it takes the
+requests, finds the right route and keeps the live pages connected.
+[Harmat](https://github.com/kexhq/harmat) is the database layer. Everything else is
+in this folder, and you can change any of it.
+
+### The request lifecycle
+
+Let's say someone opens `/home`:
+
+1. Metro looks for a matching route in `config/routes.kex`. It finds
+   `get("/home", ~show)`, so it will call the `show` function.
+2. Before that, it runs the `:members` pipeline, because the route is in that scope.
+   This checks if the user is signed in, and redirects them to `/signin` if not.
+3. Then `show` runs. Functions like this are called actions, and they are in
+   `app/controllers/`. They get the request and return it with a response.
+4. The HTML for the response comes from the `.ket` templates in `app/views/`.
+   `<%%= name %>` prints a value. If it contains HTML, it's shown as plain text, so
+   users can't inject scripts into your pages. Use `<%%== html %>` only for HTML you
+   trust.
+
+An action can read these from the request:
+
+| | |
+| --- | --- |
+| `request.param("name")` | a form field, a query parameter or a part of the URL |
+| `request.cookie("name")`, `request.header("Name")` | a cookie or a header |
+| `userFor(request)` | the signed in user, on `:members` pages |
+
+And it can respond with these:
+
+| | |
+| --- | --- |
+| `page(request, 200, markup)` | a page with your app's stylesheet |
+| `request.redirect("/home")` | a redirect |
+| `request.json({ "ok": true })` | JSON |
+
+`page` and `userFor` are part of your app. You can find them in
+`app/controllers/application.kex`.
+
+### Add a page
+
+Create an action in `app/controllers/about.kex`:
+
+```ruby
+module App.Controllers.About
+
+using App.Controllers.Application, only: [page]
+using Metro.WebRequest, only: [WebRequest]
+
+foul about(request: WebRequest) -> WebRequest
+  = page(request, 200, "<h1>About <%= title %></h1>")
 ```
 
-`docker-compose.yml` runs the application beside a PostgreSQL 17 and keeps
-the data in a volume; `Dockerfile` is the application on the Kex toolchain
-image, with the ODBC drivers it reaches a database through.
+Then import it in `config/routes.kex`:
+
+```ruby
+using App.Controllers.About, only: [about]
+```
+
+and add a route for it:
+
+```ruby
+get("/about", ~about)
+```
+
+Pages outside the `scope` blocks are public, so everyone can open them. Pages inside the
+one with `:members` are only for signed in users.
+
+### Change the live page
+
+You don't have to write any JavaScript for this. When someone clicks a button with
+`data-event`, the browser sends that event to the server. `handleEvent` returns the new
+state, and the page is updated.
+
+Add a button to `app/views/home/index.html.ket`:
+
+```html
+<button type="button" data-event="double">Double</button>
+```
+
+Then handle the event in `app/live/home.kex`, next to the others:
+
+```ruby
+"double"  => (Tab { presses: tab.presses * 2 }, false)
+```
+
+The state is the `Tab` record in `app/live/tab.kex`. It's kept while the tab is open. If
+your event changes something in the database, return `true` instead of `false`, and the
+user's other tabs will refresh too.
+
+### Forms and signing in
+
+The rules for the form fields are in `app/forms/`. They look like this:
+
+```ruby
+validates("password", "Password", [present, sized(SHORTEST_PASSWORD, LONGEST_PASSWORD)])
+```
+
+Metro takes care of hashing passwords and creating session tokens. The sign in code
+itself is in `app/services/authentication.kex`.
+
+To learn more about routes, live forms, uploads and validation, read
+[Metro's README](https://github.com/kexhq/metro#readme).
+
+## Changing the database
+
+Database changes are done with migrations. For example, to give users a nickname:
+
+```sh
+tey generate harmat:migration --name add_nickname --force
+```
+
+This writes `db/migrate/N0003_add_nickname.kex` and adds it to
+`db/migrations.kex`. You need `--force` because that file already exists. On Linux, add
+`--unconfined` too, because Tey can only sandbox plugins on macOS.
+
+Describe the change in the new file:
+
+```ruby
+let change = Migration.define :add_nickname, follows: :create_sessions do
+  addColumn(:users) { |t| t.text(:nickname, default: "") }
+end
+```
+
+Then add the same column to `db/schema/users.kex`:
+
+```ruby
+t.text(:nickname, default: "")
+```
+
+The migration runs the next time you start the server, or right away with
+`tey db:migrate`. If the migrations and `db/schema/` don't match, the app won't start, and
+it tells you what's different.
+
+## The console
+
+You can try things out with your app's code and database:
+
+```
+$ tey console
+kex(beam)> DB.Repositories.Users.count
+=> Ok(1) : Result<Integer, String>
+```
+
+## Settings
+
+You can change these with environment variables:
 
 | Variable | |
 | --- | --- |
-| `POSTGRES_PASSWORD` | the database's password; set it anywhere but your own machine |
-| `KEX_IMAGE` | the Kex toolchain image to build on; `ghcr.io/kexhq/kex:latest` unless set |
-| `GITHUB_TOKEN` | fetches dependencies kept in private repositories, at build time only |
+| `METRO_ENV` | `development` (the default), `test` or `production` |
+| `PORT`, `HOST` | where the server listens, by default 4000 and 127.0.0.1 |
+| `DATABASE_DSN` | the database to use, as an ODBC connection string. It's required in production |
+| `SQLITE_DRIVER` | the path or the name of the SQLite driver. You only need it if Homebrew didn't install the driver in `/opt/homebrew` |
+
+In development, every request and database query is printed.
+
+## Running in production
+
+```sh
+docker compose up --build
+```
+
+This starts the app in production mode with PostgreSQL 17, on <http://localhost:4000>. The
+data is kept in a volume. If it's not just on your own machine, set `POSTGRES_PASSWORD`.
+You can find the other settings in `docker-compose.yml`.
+
+Without Docker, set `METRO_ENV=production` and `DATABASE_DSN`, for example:
+
+```sh
+export METRO_ENV=production
+export DATABASE_DSN="Driver={PostgreSQL Unicode};Server=localhost;Port=5432;Database=<%= app %>;Uid=<%= app %>;Pwd=secret"
+tey server
+```
+
+Use a proxy with HTTPS in front of the app, and make it set `X-Forwarded-Proto: https`.
+This way the session cookie is only sent over HTTPS.
+
+---
+
+Made with
+
+<a href="https://github.com/kexhq/metro"><img src="https://raw.githubusercontent.com/kexhq/metro/main/src/metro/wordmark.svg" height="40" alt="Metro"></a>

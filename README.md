@@ -28,7 +28,7 @@ Kex's `Net.HTTP`; the database is [Harmat](https://github.com/kexhq/harmat)'s.
 | `Metro.Decimal` | decimals as scaled integers |
 | `Metro.Welcome` | the first page of a new application, with the versions it runs on |
 
-It needs Kex 0.4.0 or newer.
+It needs Kex 0.4.1 or newer.
 
 ## Routing
 
@@ -185,7 +185,7 @@ the database this environment uses.
 
 ```
 $ tey console
-kex(beam)> DB.Repositories.Users.headcount
+kex(beam)> DB.Repositories.Users.count
 => Ok(0) : Result<Integer, String>
 ```
 

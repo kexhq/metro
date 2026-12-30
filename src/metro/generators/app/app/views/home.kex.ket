@@ -1,9 +1,9 @@
 ---
 params: [app: String, title: String]
 ---
-# The home page's markup: a layout, and the live region inside it. The
-# templates are the `.ket` files beside this one; `<%%= %>` escapes what it
-# prints.
+# The HTML of the home page: a layout with the live part inside it. The
+# templates are the `.ket` files next to this one. `<%%= %>` shows HTML in a
+# value as plain text, and `<%%== %>` prints it as it is.
 module App.Views.Home
 
 using App.Live.Tab, only: [Tab]
