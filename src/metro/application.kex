@@ -25,7 +25,7 @@ foul run(name: String, args: [String], store: Store, routes: Block<Router>) -> V
       migrate(store)
       IO.printLine("The database is up to date.")
     end
-    "rollback" => rollBack(store, args.second.into { |text| text.to(Integer) }.or(1))
+    "rollback" => rollback(store, args.second.into { |text| text.to(Integer) }.or(1))
     other => stop("unknown command ${other}; expected server, migrate or rollback")
   end
 end
@@ -44,8 +44,8 @@ private do
     end
   end
 
-  foul rollBack(store: Store, count: Integer) -> Void do
-    match store.rollBack(count) do
+  foul rollback(store: Store, count: Integer) -> Void do
+    match store.rollback(count) do
       Ok([]) => IO.printLine("Nothing to roll back.")
       Ok(names) => names.each { |name| IO.printLine("rolled back ${name}") }
       Error(reason) => stop(reason)
