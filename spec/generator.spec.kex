@@ -59,6 +59,12 @@ describe("Metro.Generators.App") do
     Assert.falsy(files.any? { |(_, text)| text.contains?("<%= app %>") || text.contains?("<%= title %>") })
   end
 
+  it("has changesets commented out") do
+    let changesets = written("package.kex").lines.filter(&.contains?("changesets"))
+    Assert.truthy(changesets.contains?("  #   tey(\"changesets\", git: \"https://github.com/kexhq/changesets\", tag: \"~> 0.3\")"))
+    Assert.truthy(changesets.all?(&.startsWith?("  #")))
+  end
+
   it("pins an application to this Metro and the Harmat it uses") do
     let manifest = Kex.embed("../package.kex")
     let version = manifest.lines.find(&.trim.startsWith?("version(")).or("").split("\"").at(1).or("")
