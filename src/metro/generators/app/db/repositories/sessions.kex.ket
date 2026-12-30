@@ -8,7 +8,7 @@ using Harmat.Database, as: Database
 
 # Stores a session, good until `expiresAt` (seconds since 1970).
 foul create(tokenDigest: String, userId: String, expiresAt: Integer) -> Integer or! String do
-  return Database.insert(DB.Schema.Sessions.definition)
+  return Database.insert(DB.Schema.Sessions.table)
     .values({
       token_digest: tokenDigest,
       user_id: userId,
@@ -21,7 +21,7 @@ end
 # The id of the user a session belongs to, if it is still good at `now`.
 foul findUserId(tokenDigest: String, now: Integer) -> String? or! String do
   return Database.select([:user_id])
-    .from(DB.Schema.Sessions.definition)
+    .from(DB.Schema.Sessions.table)
     .by({ token_digest: tokenDigest })
     .where(DB.Schema.Sessions.expiresAt > now)
     .first
@@ -30,8 +30,8 @@ end
 
 # Deletes one session. How many there were: one or none.
 foul delete(tokenDigest: String) -> Integer or! String
-  = Database.delete(DB.Schema.Sessions.definition).by({ token_digest: tokenDigest }).run
+  = Database.delete(DB.Schema.Sessions.table).by({ token_digest: tokenDigest }).run
 
 # Deletes the sessions that ended before `now`. How many there were.
 foul deleteExpired(now: Integer) -> Integer or! String
-  = Database.delete(DB.Schema.Sessions.definition).where(DB.Schema.Sessions.expiresAt <= now).run
+  = Database.delete(DB.Schema.Sessions.table).where(DB.Schema.Sessions.expiresAt <= now).run

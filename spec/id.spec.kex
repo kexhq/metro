@@ -2,9 +2,9 @@ describe("Metro.Clock") do
   it("reads the standard library's clock, in three sizes") do
     let launch = DateTime.parse("2026-07-30T14:03:00Z").try
     with Time.Clock = Mock.Clock { at: launch } do
-      Assert.equal(Metro.Clock.seconds(), 1785420180)
-      Assert.equal(Metro.Clock.milliseconds(), 1785420180000)
-      Assert.equal(Metro.Clock.microseconds(), 1785420180000000)
+      Assert.equal(Metro.Clock.seconds, 1785420180)
+      Assert.equal(Metro.Clock.milliseconds, 1785420180000)
+      Assert.equal(Metro.Clock.microseconds, 1785420180000000)
     end
   end
 end
@@ -18,6 +18,6 @@ describe("Metro.Id") do
       Assert.truthy(first.startsWith?("u1785420180000000-"))
       Assert.truthy(first != second)
     end
-    Assert.truthy(Metro.Id.serial() != Metro.Id.serial())
+    Assert.truthy(Metro.Id.serial != Metro.Id.serial)
   end
 end

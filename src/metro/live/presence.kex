@@ -17,7 +17,7 @@
 module Metro.Live.Presence
 
 record Note do
-  topic : String
+  topic  : String
   member : String
   # What they are doing, in words; "" when the topic's own default says it.
   saying : String
@@ -33,7 +33,8 @@ serving Presence do
   # Says what a member of a topic is doing until `lapses`, in place of
   # whatever was said for them before.
   async slot noted(topic: String, member: String, text: String, lapses: Integer) do
-    new.notes = @notes.reject { |note| note.topic == topic && note.member == member } + [Note { topic: topic, member: member, saying: text, lapses: lapses }]
+    let note = Note { topic, member, saying: text, lapses }
+    new.notes = @notes.reject { |kept| kept.topic == topic && kept.member == member } + [note]
   end
 
   # Takes a member's note back before it lapses.
@@ -50,8 +51,8 @@ serving Presence do
 end
 
 # The notes of a topic that still stand; none when the board does not reply.
-standing : Server<Presence> -> String -> Integer -> [Note]
-foul standing(board, topic, now) = board.current(topic, now).or([])
+foul standing(board: Server<Presence>, topic: String, now: Integer) -> [Note]
+  = board.current(topic, now).or([])
 
 # The topic of who has a page open. A member there is "<seat> <who>": the
 # seat — a page's own token, without spaces — tells one of somebody's pages
@@ -62,20 +63,14 @@ let ONLINE = "online"
 let OPEN_FOR = 86400000
 
 # Somebody has a page open: `seat` is that page's own.
-arrived : Server<Presence> -> String -> String -> Void
-foul arrived(board, who, seat) do
-  board.noted(ONLINE, "${seat} ${who}", "", Metro.Clock.milliseconds() + OPEN_FOR)
-end
+foul arrived(board: Server<Presence>, who: String, seat: String) -> Void
+  = board.noted(ONLINE, "${seat} ${who}", "", Metro.Clock.milliseconds + OPEN_FOR)
 
 # One of somebody's pages has closed.
-departed : Server<Presence> -> String -> String -> Void
-foul departed(board, who, seat) do
-  board.lifted(ONLINE, "${seat} ${who}")
-end
+foul departed(board: Server<Presence>, who: String, seat: String) -> Void
+  = board.lifted(ONLINE, "${seat} ${who}")
 
 # Who has a page open, each once however many they have.
-online : Server<Presence> -> [String]
-foul online(board) = standing(board, ONLINE, Metro.Clock.milliseconds())
-  .map { |note| note.member.split(" ").drop(1).join(" ") }
-  .uniq
+foul online(board: Server<Presence>) -> [String]
+  = standing(board, ONLINE, Metro.Clock.milliseconds).map { |note| note.member.split(" ").drop(1).join(" ") }.uniq
 

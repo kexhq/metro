@@ -1,4 +1,4 @@
-using Metro.Validation, only: [Changeset, rules, validates, inOrder, present, sized, decimal, moreThanZero, atMost, calendarDate, emailAddress, timeZone, confirmed, passing]
+using Metro.Validation, only: [Changeset, atMost, calendarDate, confirmed, decimal, emailAddress, inOrder, moreThanZero, passing, present, rules, sized, timeZone, validates]
 
 let signup = rules do
   validates("email", "Email", [present, emailAddress])
@@ -19,13 +19,13 @@ end
 
 describe("Metro.Validation") do
   it("finds nothing wrong with values that satisfy every rule") do
-    let changeset : Changeset = Metro.Validation.checked(signup, {"email": "ada@example.com", "password": "correct horse"})
+    let changeset : Changeset = Metro.Validation.checked(signup, { "email": "ada@example.com", "password": "correct horse" })
     Assert.truthy(changeset.valid?)
     Assert.equal(changeset.errors, [])
   end
 
   it("reports problems by field, in declared order, in the field's own words") do
-    let changeset : Changeset = Metro.Validation.checked(signup, {"email": "ada", "password": "short"})
+    let changeset : Changeset = Metro.Validation.checked(signup, { "email": "ada", "password": "short" })
     Assert.falsy(changeset.valid?)
     Assert.equal(changeset.errors, [
       ("email", "Email must be an address like you@example.com."),
@@ -42,7 +42,7 @@ describe("Metro.Validation") do
   end
 
   it("lets an optional field be empty, and checks it once it is not") do
-    let fine : Changeset = Metro.Validation.checked(loan, {"name": "Loan", "value": "1 250,5"})
+    let fine : Changeset = Metro.Validation.checked(loan, { "name": "Loan", "value": "1 250,5" })
     Assert.equal(fine.errors, [])
     let wrong : Changeset = Metro.Validation.checked(loan, {
       "name": "Loan", "value": "12.345", "rate": "1500", "quantity": "0",
@@ -58,9 +58,9 @@ describe("Metro.Validation") do
   end
 
   it("compares two fields when both are given") do
-    let backwards : Changeset = Metro.Validation.checked(loan, {"name": "Loan", "value": "1", "startDate": "2030-01-01", "endDate": "2029-01-01"})
+    let backwards : Changeset = Metro.Validation.checked(loan, { "name": "Loan", "value": "1", "startDate": "2030-01-01", "endDate": "2029-01-01" })
     Assert.equal(backwards.errors, [("endDate", "The end date is before the start date.")])
-    let open : Changeset = Metro.Validation.checked(loan, {"name": "Loan", "value": "1", "startDate": "2030-01-01"})
+    let open : Changeset = Metro.Validation.checked(loan, { "name": "Loan", "value": "1", "startDate": "2030-01-01" })
     Assert.equal(open.errors, [])
   end
 
@@ -69,17 +69,17 @@ describe("Metro.Validation") do
       validates("password", "Password", [present])
       confirmed("password", "password_confirmation", "The passwords do not match.")
     end
-    let same = Metro.Validation.checked(account, {"password": "pass phrase", "password_confirmation": "pass phrase"})
+    let same = Metro.Validation.checked(account, { "password": "pass phrase", "password_confirmation": "pass phrase" })
     Assert.equal(same.errors, [])
-    let other = Metro.Validation.checked(account, {"password": "pass phrase", "password_confirmation": "pass phrase "})
+    let other = Metro.Validation.checked(account, { "password": "pass phrase", "password_confirmation": "pass phrase " })
     Assert.equal(other.errors, [("password_confirmation", "The passwords do not match.")])
     # Without a confirmation there is nothing to compare.
-    Assert.equal(Metro.Validation.checked(account, {"password": "pass phrase"}).errors, [])
+    Assert.equal(Metro.Validation.checked(account, { "password": "pass phrase" }).errors, [])
   end
 
   it("keeps only the fields a form is permitted to set") do
     let sent = [("email", Just("a@b.co")), ("admin", Just("true")), ("flag", None)]
-    Assert.equal(Metro.Validation.permitted(sent, ["email", "password"]), {"email": "a@b.co"})
+    Assert.equal(Metro.Validation.permitted(sent, ["email", "password"]), { "email": "a@b.co" })
   end
 
   it("knows the time zones by name, as written") do
@@ -91,10 +91,10 @@ describe("Metro.Validation") do
     Assert.equal(Metro.TimeZones.NAMES.first, Just("Africa/Abidjan"))
     Assert.equal(Metro.TimeZones.NAMES.last, Just("UTC"))
     Assert.equal(Metro.TimeZones.NAMES.uniq.count, Metro.TimeZones.NAMES.count)
-    let zoned = Metro.Validation.checked(loan, {"name": "x", "value": "1", "zone": "Nowhere/Else"})
+    let zoned = Metro.Validation.checked(loan, { "name": "x", "value": "1", "zone": "Nowhere/Else" })
     Assert.equal(zoned.on("zone"), ["Time zone must be a time zone like Europe/Budapest."])
-    let tokyo = Metro.Validation.checked(loan, {"name": "x", "value": "1", "zone": "Asia/Tokyo"})
+    let tokyo = Metro.Validation.checked(loan, { "name": "x", "value": "1", "zone": "Asia/Tokyo" })
     Assert.equal(tokyo.on("zone"), [])
-    Assert.equal(Metro.Validation.checked(loan, {"name": "x", "value": "1"}).on("zone"), [])
+    Assert.equal(Metro.Validation.checked(loan, { "name": "x", "value": "1" }).on("zone"), [])
   end
 end

@@ -22,10 +22,10 @@ record WebRequest do
   # What plugs have noted for the action: the signed-in user, the database.
   assigns : {Atom: Any} = {}
   # The response, once `sent?`.
-  code : Integer = 200
+  code     : Integer = 200
   outgoing : Headers = Headers.empty
-  payload : Binary = Binary.empty
-  sent? : Bool = false
+  payload  : Binary  = Binary.empty
+  sent?    : Bool    = false
 end
 
 # What a plug and an action both are: a request in, a request out.
@@ -34,8 +34,7 @@ type Plug = WebRequest -> WebRequest
 # Makes a plug of a block, and says so to the type checker:
 #
 #   let stamped = plug do |request| request.withHeader("X-Stamped", "yes") end
-plug : Plug -> Plug
-let plug(body) = body
+let plug(body: Plug) -> Plug = body
 
 make WebRequest do
   # --- The request ------------------------------------------------------------
@@ -63,7 +62,7 @@ make WebRequest do
       Just(captured) => return Just(captured)
       None => match this.query(name) do
         Just(wanted) => return Just(wanted)
-        None => return this.field(name)
+        None         => return this.field(name)
       end
     end
   end
@@ -81,7 +80,7 @@ make WebRequest do
     match JSON.parse(text) do
       Ok(value) => match value do
         fields: {String: Any} => return fields.get(name).map { |found| "${found}" }
-        _ => return None
+        _                     => return None
       end
       Error(_) => return None
     end
@@ -93,7 +92,7 @@ make WebRequest do
       Ok(value) => match value do
         fields: {String: Any} => match fields.get(name).or([]) do
           found: [Any] => return found
-          _ => return []
+          _            => return []
         end
         _ => return []
       end
@@ -165,7 +164,7 @@ make WebRequest do
   let typed(contentType: String) -> WebRequest do
     match @outgoing.get("Content-Type") do
       Just(_) => this
-      None => this.withHeader("Content-Type", contentType)
+      None    => this.withHeader("Content-Type", contentType)
     end
   end
 end
@@ -176,14 +175,13 @@ let build(verb: String, target: String, headers: [(String, String)] = [], body: 
   = WebRequest { incoming: Metro.Wire.build(verb, target, headers, body) }
 
 private do
-  decoded : String -> [(String, String?)]
-  let decoded(text) = URI.Form.parse(text).map { |form| form.entries }.or([])
+  let decoded(text: String) -> [(String, String?)]
+    = URI.Form.parse(text).map(&.entries).or([])
 
-  named : [(String, String?)] -> String -> String?
-  let named(fields, name) do
-    match fields.find { |entry| match entry do (key, _) => key == name end } do
+  let named(fields: [(String, String?)], name: String) -> String? do
+    match fields.find { |(key, _)| key == name } do
       Just((_, value)) => value
-      None => None
+      None             => None
     end
   end
 end

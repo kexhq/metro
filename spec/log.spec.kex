@@ -1,5 +1,5 @@
-using Metro.Log, only: [Summary, line]
 using Harmat.Database, only: [Tally]
+using Metro.Log, only: [Summary, line]
 
 describe("Metro.Log") do
   it("says what a request cost, as Rails does") do

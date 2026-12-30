@@ -31,7 +31,7 @@ foul dsn -> String or! String do
     (None, Error(reason))                     => Error(reason)
     (None, Ok(Metro.Environment.Development)) => Ok(sqlite("db/development.sqlite3"))
     (None, Ok(Metro.Environment.Test))        => Ok(sqlite("db/test.sqlite3"))
-    (None, Ok(Metro.Environment.Production))  => Error("production needs DATABASE_DSN, see config/database.kex")
+    (None, Ok(Metro.Environment.Production))  => Error("production needs DATABASE_DSN")
   end
 end
 

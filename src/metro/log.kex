@@ -29,14 +29,13 @@ module Metro.Log do
       IO.printLine("Started ${label}") if @shown?
     end
 
-    foul completed(summary: Metro.Log.Summary) -> Void do
-      IO.printLine(Metro.Log.line(summary, true)) if @shown?
+    foul completed(summary: Summary) -> Void do
+      IO.printLine(line(summary, true)) if @shown?
     end
   end
 
   # What a summary is as Console prints it; plain when `colored?` is false.
-  line : Summary -> Bool -> String
-  let line(summary, colored?) do
+  let line(summary: Summary, colored?: Bool) -> String do
     let paint = { |text, style| colored? then Console.colorize(text, style) else text }
     let status = summary.status
       .map { |code| " ${paint("${code}", code < 400 then Console.GREEN else Console.RED)}" }
@@ -56,6 +55,6 @@ module Metro.Log do
   end
 
   # Microseconds as milliseconds to a tenth: "0.4ms", "12.0ms".
-  elapsed : Integer -> String
-  let elapsed(micros) = "${micros / 1000}.${micros % 1000 / 100}ms"
+  let elapsed(micros: Integer) -> String
+    = "${micros / 1000}.${micros % 1000 / 100}ms"
 end

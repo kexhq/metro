@@ -17,16 +17,14 @@ module Metro.Decimal
 # @example
 #   Lib.Amount.scaled("1 250,5", 2)   # => Just(125050)
 #   Lib.Amount.scaled("12.345", 2)    # => None
-scaled : String -> Integer -> Integer?
-let scaled(text, digits) do
+let scaled(text: String, digits: Integer) -> Integer? do
   let cleaned = text.trim.replace(" ", "").replace("_", "").replace(",", ".")
   divided(cleaned.split("."), digits)
 end
 
 # A scaled value with digit grouping and every decimal place: 125050 at two
 # digits is "1 250.50".
-shown : Integer -> Integer -> String
-let shown(value, digits) do
+let shown(value: Integer, digits: Integer) -> String do
   let sign = value < 0 then "−" else ""
   let size = value.abs
   let whole = grouped("${size / unit(digits)}")
@@ -35,8 +33,7 @@ end
 
 # A scaled value the way a form field holds it: no grouping, and no trailing
 # zeros, so 125050 at two digits is "1250.5" and 100 is "1".
-typed : Integer -> Integer -> String
-let typed(value, digits) do
+let typed(value: Integer, digits: Integer) -> String do
   let size = value.abs
   let sign = value < 0 then "-" else ""
   let decimals = trimmed(fraction(size, digits))
@@ -45,36 +42,32 @@ let typed(value, digits) do
 end
 
 # Ten to the `digits`.
-unit : Integer -> Integer
-let unit(digits) = digits <= 0 then 1 else 10 * unit(digits - 1)
+let unit(digits: Integer) -> Integer
+  = digits <= 0 then 1 else 10 * unit(digits - 1)
 
 private do
-  combined : String -> String -> Integer -> Integer?
-  let combined(whole, fraction, digits) do
+  let combined(whole: String, fraction: String, digits: Integer) -> Integer? do
     let valid = !whole.empty? && digits?(whole) && digits?(fraction) && fraction.length <= digits
     let padded = "${fraction}000000000000".take(digits)
     valid then "${whole}${padded}".to(Integer) else None
   end
 
   divided : [String] -> Integer -> Integer?
-  let divided([whole], digits) = combined(whole, "", digits)
+  let divided([whole], digits)           = combined(whole, "", digits)
   let divided([whole, fraction], digits) = combined(whole, fraction, digits)
-  let divided(_, _) = None
+  let divided(_, _)                      = None
 
-  digits? : String -> Bool
-  let digits?(text) = text.chars.all? { |char| char.digit? }
+  let digits?(text: String) -> Bool = text.chars.all?(&.digit?)
 
-  fraction : Integer -> Integer -> String
-  let fraction(size, digits) do
+  let fraction(size: Integer, digits: Integer) -> String do
     let padded = "000000000000${size.modulo(unit(digits))}"
     padded.drop(padded.length - digits)
   end
 
-  trimmed : String -> String
-  let trimmed(decimals) = decimals.endsWith?("0") then trimmed(decimals.take(decimals.length - 1)) else decimals
+  let trimmed(decimals: String) -> String
+    = decimals.endsWith?("0") then trimmed(decimals.take(decimals.length - 1)) else decimals
 
-  grouped : String -> String
-  let grouped(digits) do
+  let grouped(digits: String) -> String do
     let head = digits.length - 3
     head <= 0 then digits else "${grouped(digits.take(head))} ${digits.drop(head)}"
   end

@@ -13,7 +13,7 @@
 #       get("/", ~App.Controllers.Chat.show)
 #       live "/live" do |request, socket| App.Live.Chat.joined(request, socket) end
 #       resources("/channels", App.Controllers.Channels.resource)
-#       get "/about" do |request| request.html(App.Views.About.page()) end
+#       get "/about" do |request| request.html(App.Views.About.page) end
 #     end
 #
 #     static("public")
@@ -30,10 +30,10 @@
 # Earlier routes win. `routes.start(host, port)` serves them.
 module Metro.Router
 
+using Metro.WebRequest, only: [Plug, WebRequest]
 using Net.HTTP, only: [Context, Headers, Route, Server]
-using Net.HTTP.WebSocket, only: [WebSocket, Accept]
+using Net.HTTP.WebSocket, only: [Accept, WebSocket]
 using Net.Socket
-using Metro.WebRequest, only: [WebRequest, Plug]
 
 # A WebSocket's handler: the request it was opened with, plugs applied, and
 # the open socket.
@@ -45,13 +45,13 @@ record PipelineEntry do
 end
 
 record RouteEntry do
-  verb : String
-  path : String
+  verb   : String
+  path   : String
   action : Plug
 end
 
 record LiveEntry do
-  path : String
+  path    : String
   handler : SocketHandler
 end
 
@@ -60,8 +60,8 @@ record StaticEntry do
 end
 
 record ScopeEntry do
-  prefix : String
-  through : [Atom]
+  prefix   : String
+  through  : [Atom]
   children : [Entry]
 end
 
@@ -77,11 +77,11 @@ type Entry = PipelineEntry | RouteEntry | LiveEntry | StaticEntry | ScopeEntry
 #   create  POST   /things          update  PUT    /things/:id   (and PATCH)
 #                                   delete  DELETE /things/:id
 record Resource do
-  index : Plug? = None
-  new : Plug? = None
+  index  : Plug? = None
+  new    : Plug? = None
   create : Plug? = None
-  show : Plug? = None
-  edit : Plug? = None
+  show   : Plug? = None
+  edit   : Plug? = None
   update : Plug? = None
   delete : Plug? = None
 end
@@ -90,62 +90,52 @@ record Router do
   entries : [Entry]
 end
 
-define : Block<[Entry]> -> Router
-let define(entries) = Router { entries: entries() }
+let define(entries: Block<[Entry]>) -> Router = Router { entries: entries() }
 
 # A path used by both the router and an application's links or address parser.
-routePath : String -> Metro.Path.Path
-let routePath(template) = Metro.Path.define(template)
+let routePath(template: String) -> Metro.Path.Path = Metro.Path.define(template)
 
-pipeline : Atom -> [Plug] -> Entry
-let pipeline(label, plugs) = PipelineEntry { label: label, plugs: plugs }
+let pipeline(label: Atom, plugs: [Plug]) -> Entry
+  = PipelineEntry { label, plugs }
 
-scope : String -> Block<[Entry]> -> Entry
-let scope(prefix, entries) = ScopeEntry { prefix: prefix, through: [], children: entries() }
+let scope(prefix: String, entries: Block<[Entry]>) -> Entry
+  = ScopeEntry { prefix, through: [], children: entries() }
 
-scope : String -> [Atom] -> Block<[Entry]> -> Entry
-let scope(prefix, via: [Atom], entries) = ScopeEntry { prefix: prefix, through: via, children: entries() }
+let scope(prefix: String, via: [Atom], entries: Block<[Entry]>) -> Entry
+  = ScopeEntry { prefix, through: via, children: entries() }
 
-route : String -> String -> Plug -> Entry
-let route(verb, path, action) = RouteEntry { verb: verb, path: path, action: action }
+let route(verb: String, path: String, action: Plug) -> Entry
+  = RouteEntry { verb, path, action }
 
-get : String -> Plug -> Entry
-let get(path, action) = route("GET", path, action)
+let get(path: String, action: Plug) -> Entry = route("GET", path, action)
 
-post : String -> Plug -> Entry
-let post(path, action) = route("POST", path, action)
+let post(path: String, action: Plug) -> Entry = route("POST", path, action)
 
-put : String -> Plug -> Entry
-let put(path, action) = route("PUT", path, action)
+let put(path: String, action: Plug) -> Entry = route("PUT", path, action)
 
-patch : String -> Plug -> Entry
-let patch(path, action) = route("PATCH", path, action)
+let patch(path: String, action: Plug) -> Entry = route("PATCH", path, action)
 
-delete : String -> Plug -> Entry
-let delete(path, action) = route("DELETE", path, action)
+let delete(path: String, action: Plug) -> Entry = route("DELETE", path, action)
 
-live : String -> SocketHandler -> Entry
-let live(path, handler) = LiveEntry { path: path, handler: handler }
+let live(path: String, handler: SocketHandler) -> Entry
+  = LiveEntry { path, handler }
 
 # A live page whose events `events` routes (Metro.Live.Router): its socket
 # handler is handed the table along with the request and the socket.
 #
-#   live "/live", Config.Live.events() do |request, socket, events|
+#   live "/live", Config.Live.events do |request, socket, events|
 #     App.Controllers.Chat.joined(request, socket, events)
 #   end
-live : String -> [(String, R)] -> (WebRequest -> Net.HTTP.WebSocket.Connection -> [(String, R)] -> Void) -> Entry
-let live(path, events, handler) = LiveEntry {
-  path: path,
+let live(path: String, events: [(String, R)], handler: (WebRequest -> Net.HTTP.WebSocket.Connection -> [(String, R)] -> Void)) -> Entry = LiveEntry {
+  path,
   handler: { |request, socket| handler(request, socket, events) }
 }
 
 # Serves the files of a directory: `/app.css` is `<directory>/app.css`. Put
 # it last — it matches every GET nothing above it did.
-static : String -> Entry
-let static(directory) = StaticEntry { directory: directory }
+let static(directory: String) -> Entry = StaticEntry { directory }
 
-resources : String -> Resource -> Entry
-let resources(path, actions) = ScopeEntry { prefix: path, through: [], children: [
+let resources(path: String, actions: Resource) -> Entry = ScopeEntry { prefix: path, through: [], children: [
   offered("GET", "/", actions.index), offered("GET", "/new", actions.new), offered("POST", "/", actions.create),
   offered("GET", "/:id", actions.show), offered("GET", "/:id/edit", actions.edit),
   offered("PUT", "/:id", actions.update), offered("PATCH", "/:id", actions.update), offered("DELETE", "/:id", actions.delete)
@@ -153,12 +143,12 @@ let resources(path, actions) = ScopeEntry { prefix: path, through: [], children:
 
 # One route as it is served: its whole path, and every plug in front of it.
 record Flat do
-  verb : String
-  path : String
-  plugs : [Plug]
-  action : Plug? = None
-  socket : SocketHandler? = None
-  directory : String = ""
+  verb      : String
+  path      : String
+  plugs     : [Plug]
+  action    : Plug?          = None
+  socket    : SocketHandler? = None
+  directory : String         = ""
 end
 
 make Router do
@@ -166,71 +156,77 @@ make Router do
   let table -> [Flat] = flattened(@entries, "", [], [])
 
   # What `tey routes` would print: verb and path, one a line.
-  let listing -> [String] = this.table.map { |flat| "${flat.verb} ${flat.path}" }
+  let listing -> [String]
+    = this.table.map { |flat| "${flat.verb} ${flat.path}" }
 
   # Literal top-level path segments the router owns. A dynamic first segment
   # such as `:organization` does not reserve any particular name.
-  let rootSegments -> [String] = this.table.reduce([]) { |found, flat|
+  let rootSegments -> [String] = this.table.reduce([]) do |found, flat|
     match Metro.Path.define(flat.path).rootSegment do
       Just(segment) => found + [segment]
-      None => found
+      None          => found
     end
-  }.uniq.sort
+  end.uniq.sort
 
   # Handles a request without a server: for specs, and for nothing else. The
   # matching here is this module's own and simpler than the server's.
   foul call(request: WebRequest) -> WebRequest do
-    match this.table.find { |flat| flat.socket.none? && flat.verb == request.verb && Metro.Path.define(flat.path).captured(request.path).set? } do
-      Just(flat) => return ran(flat, WebRequest { ...request, captures: Metro.Path.define(flat.path).captured(request.path).or({}) })
+    match this.table.find(~matches?(request)) do
+      Just(flat) => return ran(flat, WebRequest { ...request, captures: parts(flat, request).or({}) })
       None => return request.plain(404, "Not Found")
     end
   end
 
-  foul start(host: String, port: Integer) -> Result<Void, Net.NetError> do
-    Server.serve(Net.Socket.TCP.Endpoint.host(host, Net.Port.from(port).try), this.httpRouter)
-  end
+  foul start(host: String, port: Integer) -> Void or! Net.NetError
+    = Server.serve(Net.Socket.TCP.Endpoint.host(host, Net.Port.from(port).try), this.httpRouter)
 
-  foul httpRouter -> Net.HTTP.Router = Net.HTTP.Router { routes: this.table.map { |flat| routed(flat) } }
+  foul httpRouter -> Net.HTTP.Router
+    = Net.HTTP.Router { routes: this.table.map { |flat| routed(flat) } }
 end
 
 private do
+  # The parts of a request's path, when a route's path fits it.
+  let parts(flat: Flat, request: WebRequest) -> {String: String}?
+    = Metro.Path.define(flat.path).captured(request.path)
+
+  # Whether a route is the one for a request.
+  let matches?(request: WebRequest, flat: Flat) -> Bool
+    = flat.socket.none? && flat.verb == request.verb && parts(flat, request).set?
+
   offered : String -> String -> Plug? -> [Entry]
-  let offered(verb, path, None) = []
-  let offered(verb, path, Just(action)) = [RouteEntry { verb: verb, path: path, action: action }]
+  let offered(verb, path, None)         = []
+  let offered(verb, path, Just(action)) = [RouteEntry { verb, path, action }]
 
   # `known` is every pipeline declared so far, by name; `stack` the plugs of
   # the scopes around.
-  flattened : [Entry] -> String -> [Plug] -> [PipelineEntry] -> [Flat]
-  let flattened(entries, prefix, stack, inherited) do
-    let known = inherited + entries.into { |entry|
+  let flattened(entries: [Entry], prefix: String, stack: [Plug], inherited: [PipelineEntry]) -> [Flat] do
+    let known = inherited + entries.into do |entry|
       match entry do
-        PipelineEntry { label, plugs } => [PipelineEntry { label: label, plugs: plugs }]
-        _ => []
+        PipelineEntry { label, plugs } => [PipelineEntry { label, plugs }]
+        _                              => []
       end
-    }
-    entries.into { |entry|
+    end
+    entries.into do |entry|
       match entry do
-        RouteEntry { verb, path, action } => [Flat { verb: verb, path: joined(prefix, path), plugs: stack, action: Just(action) }]
+        RouteEntry { verb, path, action } => [Flat { verb, path: joined(prefix, path), plugs: stack, action: Just(action) }]
         LiveEntry { path, handler } => [Flat { verb: "GET", path: joined(prefix, path), plugs: stack, socket: Just(handler) }]
-        StaticEntry { directory } => [Flat { verb: "GET", path: joined(prefix, "/*path"), plugs: stack, directory: directory }]
+        StaticEntry { directory } => [Flat { verb: "GET", path: joined(prefix, "/*path"), plugs: stack, directory }]
         ScopeEntry { prefix: inner, through, children } => flattened(children, joined(prefix, inner), stack + piped(through, known), known)
         _ => []
       end
-    }
+    end
   end
 
   # The plugs of the named pipelines, in the order named. A name nothing
   # declared is a mistake in the router, and stops it being built.
-  piped : [Atom] -> [PipelineEntry] -> [Plug]
-  let piped(names, known) = names.into { |name|
+  let piped(names: [Atom], known: [PipelineEntry]) -> [Plug] = names.into do |name|
     match known.find { |pipeline| pipeline.label == name } do
       Just(found) => found.plugs
       None => [do |request| request.plain(500, "Metro.Router: no pipeline is called ${name}") end]
     end
-  }
+  end
 
-  joined : String -> String -> String
-  let joined(prefix, path) do
+  let joined(prefix: String, path: String) -> String do
     let base = prefix.endsWith?("/") then prefix.take(prefix.length - 1) else prefix
     let rest = path.startsWith?("/") then path else "/${path}"
     let whole = "${base}${rest}"
@@ -283,17 +279,18 @@ private do
 
     let label = "${request.verb} ${request.path}"
     Metro.Logger.started(label)
-    let before = Harmat.Database.tally()
-    let started = Metro.Clock.microseconds()
+    let before = Harmat.Database.tally
+    let started = Metro.Clock.microseconds
     let response = Harmat.Database.cache { ran(flat, request) }
     Metro.Logger.completed(Metro.Log.Summary {
-      label: label,
+      label,
       status: Just(response.code),
-      micros: Metro.Clock.microseconds() - started,
-      database: Harmat.Database.tally().since(before)
+      micros: Metro.Clock.microseconds - started,
+      database: Harmat.Database.tally.since(before)
     })
     return response
   end
 
-  foul written(request: WebRequest) -> Net.HTTP.Response<Binary> =Net.HTTP.Response.binary(request.code, request.payload, request.outgoing)
+  foul written(request: WebRequest) -> Net.HTTP.Response<Binary>
+    = Net.HTTP.Response.binary(request.code, request.payload, request.outgoing)
 end

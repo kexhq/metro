@@ -440,5 +440,4 @@ let NAMES = [
 
 # Whether a name is one of them. Names are compared as written:
 # "europe/budapest" is not one.
-known? : String -> Bool
-let known?(name) = NAMES.contains?(name)
+let known?(name: String) -> Bool = NAMES.contains?(name)

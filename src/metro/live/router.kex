@@ -16,15 +16,14 @@ module Metro.Live.Router
 using Metro.Live.Socket, only: [resource]
 
 # The routes of a block, in order: earlier ones win.
-define : Block<[[(String, R)]]> -> [(String, R)]
-let define(routes) = routes().into { |each| each }
+let define(routes: Block<[[(String, R)]]>) -> [(String, R)]
+  = routes().into { |each| each }
 
 # One handler for the events whose names start with any of these words.
-on : [String] -> R -> [(String, R)]
-let on(words, handler) = words.map { |word| (word, handler) }
+let on(words: [String], handler: R) -> [(String, R)]
+  = words.map { |word| (word, handler) }
 
 # The handler for an event, by its name; `None` when no route has it.
-handlerFor : [(String, R)] -> String -> R?
-let handlerFor(routes, name) = routes
-  .find { |route| match route do (word, _) => word == resource(name) end }
-  .map { |route| match route do (_, handler) => handler end }
+let handlerFor(routes: [(String, R)], name: String) -> R? = routes
+  .find { |(word, _)| word == resource(name) }
+  .map { |(_, handler)| handler }

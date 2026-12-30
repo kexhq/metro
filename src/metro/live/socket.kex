@@ -15,58 +15,52 @@
 #                      "stale"    another tab changed shared data; ask again
 module Metro.Live.Socket
 
-using Net.HTTP.WebSocket, only: [Connection, Message, TextMessage, BinaryMessage, CloseMessage]
 using Metro.Live.Hub, only: [Hub]
+using Net.HTTP.WebSocket, only: [CloseMessage, Connection, TextMessage]
 
 # The first line of a message that carries markup.
 let RENDER = "render"
 
 # The fields of one event message. Unreadable text is no fields at all.
-decoded : String -> [(String, String?)]
-let decoded(message) = URI.Form.parse(message).map { |form| form.entries }.or([])
+let decoded(message: String) -> [(String, String?)]
+  = URI.Form.parse(message).map(&.entries).or([])
 
 # One named field of an event; "" when it was not sent.
-field : [(String, String?)] -> String -> String
-let field(entries, name) do
-  match entries.find { |entry| match entry do (key, _) => key == name end } do
+let field(entries: [(String, String?)], name: String) -> String do
+  match entries.find { |(key, _)| key == name } do
     Just((_, Just(value))) => value
-    _ => ""
+    _                      => ""
   end
 end
 
 # One named field of an event, trimmed: what somebody typed into it.
-typed : [(String, String?)] -> String -> String
-let typed(entries, name) = field(entries, name).trim
+let typed(entries: [(String, String?)], name: String) -> String
+  = field(entries, name).trim
 
 # Every value of a field an event sent more than once, in the order sent:
 # the boxes ticked in a list of checkboxes of one name. Empty when it was
 # not sent.
-repeated : [(String, String?)] -> String -> [String]
-let repeated(entries, name) = entries.into { |entry|
+let repeated(entries: [(String, String?)], name: String) -> [String] = entries.into do |entry|
   match entry do
     (key, Just(value)) => key == name then [value] else []
-    _ => []
+    _                  => []
   end
-}
+end
 
 # The event a message names, by its `event` field.
-named : [(String, String?)] -> String
-let named(entries) = field(entries, "event")
+let named(entries: [(String, String?)]) -> String = field(entries, "event")
 
 # What part of an application handles an event: the first word of its name,
 # "bot" for "bot-create". An application routes events by it, and each part
 # handles its own by their whole names.
-resource : String -> String
-let resource(name) = name.split("-").first.or("")
+let resource(name: String) -> String = name.split("-").first.or("")
 
 # What a step returns when nothing other tabs show has changed.
-unchanged : S -> (S, Bool)
-let unchanged(state) = (state, false)
+let unchanged(state: S) -> (S, Bool) = (state, false)
 
 # What a step returns when it changed something other tabs show: they are
 # told to ask again.
-changed : S -> (S, Bool)
-let changed(state) = (state, true)
+let changed(state: S) -> (S, Bool) = (state, true)
 
 # Serves one connection until the browser goes away.
 #
@@ -77,20 +71,20 @@ let changed(state) = (state, true)
 # @param step [S -> [(String, String?)] -> (S, Bool)] applies one event: the
 #   next state, and whether data other tabs show was changed
 # @param render [S -> String] the live region's markup for a state
-foul attached(socket: Net.HTTP.WebSocket.Connection, hub: Server<Hub>, group: String, state: S, step: S -> [(String, String?)] -> (S, Bool), render: S -> String) -> Void do
-  let tab = "${Metro.Id.serial()}"
+foul attached(socket: Connection, hub: Server<Hub>, group: String, state: S, step: S -> [(String, String?)] -> (S, Bool), render: S -> String) -> Void do
+  let tab = "${Metro.Id.serial}"
   hub.joined(tab, group, socket)
   var current = state
   Metro.Logger.started("live open")
-  let opened = Harmat.Database.tally()
-  let opening = Metro.Clock.microseconds()
+  let opened = Harmat.Database.tally
+  let opening = Metro.Clock.microseconds
   socket.send(TextMessage("${RENDER}\n${Harmat.Database.cache { render(current) }}"))
-  let rendering = Metro.Clock.microseconds() - opening
+  let rendering = Metro.Clock.microseconds - opening
   Metro.Logger.completed(Metro.Log.Summary {
     label: "live open",
     micros: rendering,
     parts: [("Render", rendering)],
-    database: Harmat.Database.tally().since(opened)
+    database: Harmat.Database.tally.since(opened)
   })
   loop do
     match socket.receiveMessage do
@@ -98,29 +92,27 @@ foul attached(socket: Net.HTTP.WebSocket.Connection, hub: Server<Hub>, group: St
         let entries = decoded(message)
         let label = "live ${field(entries, "event")}"
         Metro.Logger.started(label)
-        let before = Harmat.Database.tally()
-        let began = Metro.Clock.microseconds()
+        let before = Harmat.Database.tally
+        let began = Metro.Clock.microseconds
         let (following, changed?, stepping) = Harmat.Database.cache do
           let (stepped, changed?) = step(current, entries)
-          let stepping = Metro.Clock.microseconds() - began
+          let stepping = Metro.Clock.microseconds - began
           socket.send(TextMessage("${RENDER}\n${render(stepped)}"))
           (stepped, changed?, stepping)
         end
-        let micros = Metro.Clock.microseconds() - began
+        let micros = Metro.Clock.microseconds - began
         Metro.Logger.completed(Metro.Log.Summary {
-          label: label,
-          micros: micros,
+          label,
+          micros,
           parts: [("Step", stepping), ("Render", micros - stepping)],
-          database: Harmat.Database.tally().since(before)
+          database: Harmat.Database.tally.since(before)
         })
         current = following
-        if changed?
-          hub.changed(tab, group)
-        end
+        hub.changed(tab, group) if changed?
       end
       Ok(CloseMessage(_, _)) => break
-      Ok(_) => Void
-      Error(_) => break
+      Ok(_)                  => Void
+      Error(_)               => break
     end
   end
   hub.left(tab)

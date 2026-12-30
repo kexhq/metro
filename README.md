@@ -31,7 +31,7 @@ It needs Kex 0.4.0 or newer.
 let routes = Metro.Router.define do
   pipeline(:application, [providing(:hub, hub)])
   pipeline(:browser, [Metro.Plugs.sameOrigin, Metro.Plugs.unstored])
-  pipeline(:members, [App.Controllers.Application.signedIn()])
+  pipeline(:members, [App.Controllers.Application.signedIn])
 
   scope "/", via: [:application, :browser, :members] do
     get("/", ~show)
@@ -104,8 +104,8 @@ match Metro.Environment.current do
   Error(reason) => …      # METRO_ENV names none of the three
 end
 
-Metro.Environment.port()   # PORT, or 4000
-Metro.Environment.host()   # HOST, or 127.0.0.1
+Metro.Environment.port   # PORT, or 4000
+Metro.Environment.host   # HOST, or 127.0.0.1
 ```
 
 | Variable | |
@@ -176,7 +176,7 @@ names that file. `/with` keeps a capability installed for the whole session:
 ```
 
 An application that logs its queries adds its logger the same way, before the
-connection: `/with Harmat.Logger = Config.Logging.queries()`.
+connection: `/with Harmat.Logger = Config.Logging.queries`.
 
 The file's last line loads the modules in `app/models`. Kex 0.4.1 and older do
 not know a record until its module is loaded, and a query for one failed with `not a
@@ -202,7 +202,7 @@ end
 `live` is a route like any other: the request has been through the scope's
 plugs before the socket is opened, so who is asking is already known.
 
-The browser half is one script, served by `Metro.Live.Client.route()`:
+The browser half is one script, served by `Metro.Live.Client.route`:
 
 ```html
 <main id="app">…the live region, rendered on the server…</main>
@@ -292,7 +292,7 @@ set.
 let stored = Metro.Auth.Password.hashed(password)     # pbkdf2-sha256$600000$salt$key
 Metro.Auth.Password.matches?(password, stored)        # constant-time
 
-let token = Metro.Auth.Token.fresh()                  # give this to the browser
+let token = Metro.Auth.Token.fresh                  # give this to the browser
 Metro.Auth.Token.digest(token)                        # store this
 
 request.withCookie(Metro.Cookies.issued("session", token, 2592000, secure?))   # HttpOnly; SameSite=Lax
@@ -308,8 +308,8 @@ application's.
 ## Time and ids
 
 ```kex
-Metro.Clock.seconds()             # since 1970: when a session expires
-Metro.Clock.milliseconds()        # when a message was sent, when a note lapses
+Metro.Clock.seconds             # since 1970: when a session expires
+Metro.Clock.milliseconds        # when a message was sent, when a note lapses
 Metro.Clock.microseconds()
 
 Metro.Id.generate(prefix: "u")    # "u1791741238785550-6": a new row's id

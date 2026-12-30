@@ -43,24 +43,20 @@ tey test:browser needs Chrome or Chromium.
 # Whether a name can be an application's: lower-case letters, digits and
 # underscores, starting with a letter — it becomes a package name and a
 # cookie name.
-valid? : String -> Bool
-let valid?(name) do
+let valid?(name: String) -> Bool do
   let allowed = name.chars.all? { |char| char.lower? || char.digit? || "${char}" == "_" }
-  !name.empty? && allowed && name.chars.first.map { |char| char.lower? }.or(false)
+  !name.empty? && allowed && name.chars.first.map(&.lower?).or(false)
 end
 
 # `chat_room` as a title: "ChatRoom".
-titled : String -> String
-let titled(name) = name.split("_").map { |part| part.capitalize }.join("")
+let titled(name: String) -> String
+  = name.split("_").map(&.capitalize).join("")
 
 # Every file of a new application named `name`, as (path, content).
-files : String -> Sources -> [(String, String)]
-let files(name, sources) do
+let files(name: String, sources: Sources) -> [(String, String)] do
   let title = titled(name)
   let manifest = Template.text(Kex.embed("app/package.kex.ket"))
-  let written = templates().map { |template|
-    match template do (path, render) => (path, render(name, title)) end
-  }
+  let written = templates.map { |(path, render)| (path, render(name, title)) }
   written + [("package.kex", manifest(name, title, sources.harmat, sources.metro, sources.shakespeare))]
 end
 
@@ -69,8 +65,7 @@ private do
   # written from — a `.ket` beside this module, handed the application's
   # name as it is and as a title ("chat_room", "ChatRoom"). package.kex is
   # not among them: it is told where the dependencies come from as well.
-  templates : [(String, String -> String -> String)]
-  let templates = [
+  let templates -> [(String, String -> String -> String)] = [
     (".dockerignore", Template.text(Kex.embed("app/.dockerignore.ket"))),
     (".gitignore", Template.text(Kex.embed("app/.gitignore.ket"))),
     ("Dockerfile", Template.text(Kex.embed("app/Dockerfile.ket"))),

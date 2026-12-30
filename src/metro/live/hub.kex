@@ -10,8 +10,8 @@ using Net.HTTP.WebSocket, only: [Connection, TextMessage]
 
 # A tab's socket, and the group it belongs to: tabs showing the same data.
 record Seat do
-  group : String
-  socket : Net.HTTP.WebSocket.Connection
+  group  : String
+  socket : Connection
 end
 
 record Hub do
@@ -22,8 +22,8 @@ end
 let STALE = "stale"
 
 serving Hub do
-  async slot joined(tab: String, group: String, socket: Net.HTTP.WebSocket.Connection) do
-    new.tabs = @tabs.put(tab, Seat { group: group, socket: socket })
+  async slot joined(tab: String, group: String, socket: Connection) do
+    new.tabs = @tabs.put(tab, Seat { group, socket })
   end
 
   async slot left(tab: String) do

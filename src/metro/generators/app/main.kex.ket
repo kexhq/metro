@@ -16,8 +16,8 @@ main(args) do
     Error(reason) => Metro.Application.stop(reason)
     Ok(store) => do
       with Harmat.Connection = store do
-        with Harmat.Logger = Harmat.Log.Console { shown?: shown? } do
-          with Metro.Logger = Metro.Log.Console { shown?: shown? } do
+        with Harmat.Logger = Harmat.Log.Console { shown? } do
+          with Metro.Logger = Metro.Log.Console { shown? } do
             Metro.Application.run("<%= title %>", args, store) { Config.Routes.routes }
           end
         end

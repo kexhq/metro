@@ -22,23 +22,14 @@
 # live script's `data-live-drop` sends, and nothing to parse.
 capability Metro.Storage do
   # Keeps `content` under `key`, replacing what was there.
-  foul put(
-    key: String,
-    content: Binary,
-    contentType: String
-  ) -> Result<Void, String> do
-    return Metro.Storage.folder().put(key, content, contentType)
-  end
+  foul put(key: String, content: Binary, contentType: String) -> Void or! String
+    = Metro.Storage.folder.put(key, content, contentType)
 
   # What is kept under `key`.
-  foul get(key: String) -> Result<Binary, String> do
-    return Metro.Storage.folder().get(key)
-  end
+  foul get(key: String) -> Binary or! String = Metro.Storage.folder.get(key)
 
   # Forgets what is kept under `key`; nothing kept there is no error.
-  foul delete(key: String) -> Result<Void, String> do
-    return Metro.Storage.folder().delete(key)
-  end
+  foul delete(key: String) -> Void or! String = Metro.Storage.folder.delete(key)
 end
 
 module Metro.Storage do
@@ -47,8 +38,8 @@ module Metro.Storage do
 
   # The folder files are kept in when nothing else is installed: `storage`,
   # or METRO_STORAGE_ROOT.
-  folder : Disk
-  foul folder = Disk { root: ENV.get("METRO_STORAGE_ROOT").or("storage") }
+  foul folder -> Disk
+    = Disk { root: ENV.get("METRO_STORAGE_ROOT").or("storage") }
 
   # The largest upload taken. Net.HTTP's server refuses a body over 10 MiB
   # before Metro sees it (kexhq/kex#488).
@@ -57,11 +48,11 @@ module Metro.Storage do
   # A stored file: its key in the service, what it was called and what it
   # is, how big, and the SHA-256 of its bytes in hex.
   record Blob do
-    key : String
-    filename : String
+    key         : String
+    filename    : String
     contentType : String
-    byteSize : Integer
-    checksum : String
+    byteSize    : Integer
+    checksum    : String
   end
 
   # A folder on this machine: each file at `<root>/<first two of its key>/<key>`,
@@ -71,32 +62,28 @@ module Metro.Storage do
   end
 
   make Disk, implement: Metro.Storage do
-    foul put(
-      key: String,
-      content: Binary,
-      contentType: String
-    ) -> Result<Void, String> do
-      return Error("not a key: ${key}") if !Metro.Storage.key?(key)
+    foul put(key: String, content: Binary, contentType: String) -> Void or! String do
+      return Error("not a key: ${key}") if !key?(key)
       let folder = "${@root}/${key.take(2)}"
       FS.Directory.create(@root) if !FS.Directory.exists?(@root)
       FS.Directory.create(folder) if !FS.Directory.exists?(folder)
       let path = "${folder}/${key}"
-      return FS.File.writeBytes(path, content).ok? then Ok(()) else Error("could not write ${path}")
+      return FS.File.writeBytes(path, content).ok? then Ok(Void) else Error("could not write ${path}")
     end
 
-    foul get(key: String) -> Result<Binary, String> do
-      return Error("not a key: ${key}") if !Metro.Storage.key?(key)
+    foul get(key: String) -> Binary or! String do
+      return Error("not a key: ${key}") if !key?(key)
       match FS.File.readBytes("${@root}/${key.take(2)}/${key}") do
-        Ok(content) => return Ok(content)
+        Ok(content)   => return Ok(content)
         Error(reason) => return Error("${reason}")
       end
     end
 
-    foul delete(key: String) -> Result<Void, String> do
-      return Error("not a key: ${key}") if !Metro.Storage.key?(key)
+    foul delete(key: String) -> Void or! String do
+      return Error("not a key: ${key}") if !key?(key)
       let path = "${@root}/${key.take(2)}/${key}"
       FS.File.delete(path) if FS.File.exists?(path)
-      return Ok(())
+      return Ok(Void)
     end
   end
 
@@ -129,7 +116,7 @@ module Metro.Storage do
 
   make Memory, implement: Metro.Storage do
     foul put(key: String, content: Binary, contentType: String) -> Void or! String do
-      return Error("not a key: ${key}") if !Metro.Storage.key?(key)
+      return Error("not a key: ${key}") if !key?(key)
       return @holder.put(key, content).mapError { |reason| "${reason}" }
     end
 
@@ -147,15 +134,12 @@ module Metro.Storage do
 
   # Whether a text can be a key: letters, digits and dashes only, so no key
   # is a path out of a folder or a bucket.
-  key? : String -> Bool
-  let key?(text) = !text.empty? && text.chars.all? { |char|
-    char.letter? || char.digit? || "${char}" == "-"
-  }
+  let key?(text: String) -> Bool
+    = !text.empty? && text.chars.all? { |char| char.letter? || char.digit? || char == '-' }
 
   # Stores the file a request uploads, under a new key: its Blob, or why
   # not. Nothing is stored for an empty body or one over `LARGEST`.
-  received : WebRequest -> Result<Blob, String>
-  foul received(request) do
+  foul received(request: WebRequest) -> Blob or! String do
     let content = request.requestBytes
     return Error("The upload is empty.") if content.empty?
     if content.length > LARGEST
@@ -186,8 +170,7 @@ module Metro.Storage do
   # is shown in the page — pictures, plain text, PDF — and anything else is
   # a download; nothing is ever sniffed for another type, and a page that
   # opens one runs no script.
-  served : WebRequest -> Blob -> WebRequest
-  foul served(request, blob) do
+  foul served(request: WebRequest, blob: Blob) -> WebRequest do
     match Metro.Storage.get(blob.key) do
       Error(_) => return request.plain(404, "Not Found")
       Ok(content) => do
@@ -209,27 +192,6 @@ module Metro.Storage do
     end
   end
 
-  # What a page opened from a stored file may do: run nothing, fetch
-  # nothing but pictures of its own.
-  let SANDBOX = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
-
-  # A percent-encoded text as it was; "" when it is not one.
-  unescaped : String -> String
-  let unescaped(text) = URI.Form.parse("n=${text.replace("+", "%2B")}")
-    .map { |form| form.entries }
-    .or([])
-    .first
-    .map { |entry|
-      match entry do
-        (_, value) => value.or("")
-      end
-    }
-    .or("")
-
-  # A text percent-encoded, a space as %20.
-  escaped : String -> String
-  let escaped(text) = URI.Form.from([("n", text)]).encode.drop(2).replace("+", "%20")
-
   # The types shown in the page rather than downloaded. SVG is not among
   # them: it can carry script.
   let INLINE = [
@@ -243,6 +205,22 @@ module Metro.Storage do
   ]
 
   # Whether a type is a picture a page can show.
-  picture? : String -> Bool
-  let picture?(contentType) = INLINE.contains?(contentType) && contentType.startsWith?("image/")
+  let picture?(contentType: String) -> Bool
+    = INLINE.contains?(contentType) && contentType.startsWith?("image/")
+
+  private do
+    # What a page opened from a stored file may do: run nothing, fetch
+    # nothing but pictures of its own.
+    let SANDBOX = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+
+    # A percent-encoded text as it was; "" when it is not one.
+    let unescaped(text: String) -> String do
+      let fields = URI.Form.parse("n=${text.replace("+", "%2B")}").map(&.entries).or([])
+      fields.first.map { |(_, value)| value.or("") }.or("")
+    end
+
+    # A text percent-encoded, a space as %20.
+    let escaped(text: String) -> String
+      = URI.Form.from([("n", text)]).encode.drop(2).replace("+", "%20")
+  end
 end

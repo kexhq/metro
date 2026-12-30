@@ -8,30 +8,30 @@ module Metro.Cookies
 read : String? -> String -> String?
 let read(None, name) = None
 let read(Just(header), name) do
-  let pairs = header.split(";").map { |pair| pair.trim }
+  let pairs = header.split(";").map(&.trim)
   match pairs.find { |pair| pair.startsWith?("${name}=") } do
     Just(pair) => Just(pair.drop(name.length + 1))
-    None => None
+    None       => None
   end
 end
 
 # A `Set-Cookie` value for a cookie scripts cannot read and other sites'
 # requests do not carry. `secure?` adds `Secure`, for a site served over
 # HTTPS; over plain HTTP a browser would refuse to store such a cookie.
-issued : String -> String -> Integer -> Bool -> String
-let issued(name, value, maxAge, secure?) do
+let issued(name: String, value: String, maxAge: Integer, secure?: Bool) -> String do
   let flags = secure? then "; Secure" else ""
   "${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${flags}"
 end
 
 # A `Set-Cookie` value that makes the browser forget a cookie.
-cleared : String -> String
-let cleared(name) = "${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+let cleared(name: String) -> String
+  = "${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
 
 # Whether a request with these `Origin` and `Host` headers came from a page
 # of this site. A request with no `Origin` is not from a browser page at all
 # and is let through; one whose origin names another host is not.
 sameOrigin? : String? -> String? -> Bool
-let sameOrigin?(None, host) = true
+let sameOrigin?(None, host)         = true
 let sameOrigin?(Just(origin), None) = false
-let sameOrigin?(Just(origin), Just(host)) = origin == "http://${host}" || origin == "https://${host}"
+let sameOrigin?(Just(origin), Just(host))
+  = origin == "http://${host}" || origin == "https://${host}"

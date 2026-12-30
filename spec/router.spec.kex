@@ -1,19 +1,22 @@
-using Metro.WebRequest, only: [WebRequest, Plug, plug]
-using Metro.Router, only: [Resource, pipeline, scope, get, post, live, static, resources]
+using Metro.Router, only: [Resource, get, live, pipeline, post, resources, scope, static]
+using Metro.WebRequest, only: [Plug, WebRequest, plug]
 
 module Things do
   foul index(request: WebRequest) -> WebRequest = request.plain("all things")
-  foul show(request: WebRequest) -> WebRequest = request.plain("thing ${request.param("id").or("?")}")
-  foul create(request: WebRequest) -> WebRequest = request.json(201, {"made": request.param("name").or("")})
+  foul show(request: WebRequest) -> WebRequest
+    = request.plain("thing ${request.param("id").or("?")}")
+  foul create(request: WebRequest) -> WebRequest
+    = request.json(201, { "made": request.param("name").or("") })
 
-  foul resource -> Resource = Resource { index: Just(~index), show: Just(~show), create: Just(~create) }
+  foul resource -> Resource
+    = Resource { index: Just(~index), show: Just(~show), create: Just(~create) }
 end
 
 # Lets a request with the right header through, noting who it is.
 let admitted = plug do |request|
   match request.header("X-User") do
     Just(name) => request.assign(:user, name)
-    None => request.plain(401, "Who are you?")
+    None       => request.plain(401, "Who are you?")
   end
 end
 

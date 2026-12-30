@@ -18,7 +18,7 @@ end
 let member(value: JSON.Value, key: String) -> JSON.Value do
   match value do
     fields: {String: JSON.Value} => fields.get(key).or(JSON.Null)
-    _ => JSON.Null
+    _                            => JSON.Null
   end
 end
 
@@ -26,7 +26,7 @@ end
 let text(value: JSON.Value, key: String) -> String do
   match member(value, key) do
     found: String => found
-    _ => ""
+    _             => ""
   end
 end
 
@@ -47,9 +47,7 @@ main do
     metro: metro.empty? then defaults.metro else Metro.Generators.App.branchOf(metro),
     harmat: harmat.empty? then defaults.harmat else Metro.Generators.App.branchOf(harmat)
   }
-  let writes = Metro.Generators.App.files(name, sources).map { |file|
-    match file do (path, content) => { kind: "write", path: path, content: content } end
-  }
+  let writes = Metro.Generators.App.files(name, sources).map { |(path, content)| { kind: "write", path: path, content: content } }
   # `tey init` leaves a src/main.kex behind; a Metro app's entrypoint is at
   # the root and its modules are in the folders package.kex names, so the
   # file goes.

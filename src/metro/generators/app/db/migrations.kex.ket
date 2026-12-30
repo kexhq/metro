@@ -27,8 +27,7 @@ module DB.Migrations
 
 using Harmat.Migration, as: Migration
 
-all : [Migration]
-let all = [
+let all -> [Migration] = [
   DB.Migrate.N0001CreateUsers.change,
   DB.Migrate.N0002CreateSessions.change
 ]

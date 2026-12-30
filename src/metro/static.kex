@@ -6,22 +6,19 @@
 # `Metro.Router`'s `static "public"` is the way in.
 module Metro.Static
 
-using Net.HTTP, only: [Headers]
 using Metro.WebRequest, only: [WebRequest]
+using Net.HTTP, only: [Headers]
 
 # The media type for a file name, by its extension.
-mimeType : String -> String
-let mimeType(path) do
-  mimeTypes().get(FS.Path.extension(path).lowerCase).or("application/octet-stream")
-end
+let mimeType(path: String) -> String
+  = mimeTypes.get(FS.Path.extension(path).lowerCase).or("application/octet-stream")
 
 # Serves a file of a directory, a 304 when the browser's copy is still
 # good, or a 404 — also for a path that would leave the directory.
-within : WebRequest -> String -> String -> WebRequest
-foul within(request, directory, relative) do
+foul within(request: WebRequest, directory: String, relative: String) -> WebRequest do
   match contained(directory, relative) do
     Just(real) => return regular(request, real, mimeType(relative))
-    None => return request.plain(404, "Not Found")
+    None       => return request.plain(404, "Not Found")
   end
 end
 
@@ -29,11 +26,12 @@ private do
   foul contained(directory: String, relative: String) -> String? do
     match (FS.File.canonical(directory), FS.File.canonical("${directory}/${relative}")) do
       (Ok(root), Ok(real)) => real.startsWith?(beneath(root)) then Just(real) else None
-      _ => None
+      _                    => None
     end
   end
 
-  let beneath(root: String) -> String = root.endsWith?("/") then root else "${root}/"
+  let beneath(root: String) -> String
+    = root.endsWith?("/") then root else "${root}/"
 
   foul regular(request: WebRequest, path: String, contentType: String) -> WebRequest do
     match FS.File.info(path) do
@@ -53,27 +51,29 @@ private do
 
     match FS.File.readBytes(path) do
       Ok(content) => return validated.bytes(200, content, contentType)
-      Error(_) => return request.plain(404, "Not Found")
+      Error(_)    => return request.plain(404, "Not Found")
     end
   end
 
   let unchanged?(incoming: Metro.Wire.Incoming, tag: String, stamp: String) -> Bool do
     return false if Metro.Wire.verbOf(incoming) != "GET" && Metro.Wire.verbOf(incoming) != "HEAD"
     match Metro.Wire.headerOf(incoming, "If-None-Match") do
-      Just(sent) => sent.split(",").map { |candidate| candidate.trim }.any? { |candidate|
+      Just(sent) => sent.split(",").map(&.trim).any? do |candidate|
         candidate == "*" || opaque(candidate) == opaque(tag)
-      }
+      end
       None => Metro.Wire.headerOf(incoming, "If-Modified-Since") == Just(stamp)
     end
   end
 
   # An entity tag without its weakness marker: +If-None-Match+ compares
   # weakly, so +W/"a"+ and +"a"+ are the same tag.
-  let opaque(tag: String) -> String = tag.startsWith?("W/") then tag.drop(2) else tag
+  let opaque(tag: String) -> String
+    = tag.startsWith?("W/") then tag.drop(2) else tag
 
   # Weak, because size and modification time to the second can miss an edit
   # that changes neither.
-  let entityTag(info: FS.FileInfo) -> String = "W/\"${info.size}-${info.modified.epochSeconds}\""
+  let entityTag(info: FS.FileInfo) -> String
+    = "W/\"${info.size}-${info.modified.epochSeconds}\""
 
   # An instant as HTTP writes one (RFC 9110 §5.6.7): +Sun, 06 Nov 1994
   # 08:49:37 GMT+. +FS.File.info+ reports modification times at UTC already.
@@ -85,7 +85,8 @@ private do
     "${day} ${monthName(date.month)} ${date.year} ${clock} GMT"
   end
 
-  let padded(number: Integer) -> String = number < 10 then "0${number}" else "${number}"
+  let padded(number: Integer) -> String
+    = number < 10 then "0${number}" else "${number}"
 
   let monthName(month: Integer) -> String do
     let names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]

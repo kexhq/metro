@@ -59,7 +59,7 @@ describe("Metro.Live.Router") do
     end
     match entry do
       Metro.Router.LiveEntry { path, handler } => Assert.equal(path, "/live")
-      _ => Assert.truthy(false)
+      _                                        => Assert.truthy(false)
     end
   end
 end
