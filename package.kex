@@ -1,5 +1,5 @@
 package "metro" do
-  version("0.3.2")
+  version("0.4.0")
   license("MIT")
   description("A Rails- and Phoenix-like web framework for Kex")
   kex(">= 0.4.1")
