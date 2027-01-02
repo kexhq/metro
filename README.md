@@ -20,6 +20,7 @@ Kex's `Net.HTTP`; the database is [Harmat](https://github.com/kexhq/harmat)'s.
 | `Metro.Live.Socket`, `Hub`, `Presence`, `Client` | live pages: one tab's WebSocket, telling the other tabs, "is typing", and the browser script |
 | `Metro.Validation` | `validates(…)` rules, checked into a changeset |
 | `Metro.Auth.Password`, `Metro.Auth.Token`, `Metro.Cookies` | password hashes, session tokens, cookies |
+| `Metro.Auth.Attempts`, `Metro.Auth.Browser` | making somebody who guesses passwords wait, and not the owner on their own browser |
 | `Metro.Environment` | `METRO_ENV`, `PORT` and `HOST` |
 | `Metro.Clock`, `Metro.Id` | the time as a number; ids for rows |
 | `Metro.TimeZones` | the names of the world's time zones |
@@ -323,6 +324,27 @@ request.withCookie(Metro.Cookies.cleared("session"))
 
 pipeline(:browser, [Metro.Plugs.sameOrigin])          # no POST from another site
 ```
+
+Guessing is slowed down by `Metro.Auth.Attempts`: five wrong passwords cost
+nothing, and after them each further attempt waits, from two seconds up to a
+minute. Nothing is locked.
+
+```ruby
+let attempts = Process.spawn(Metro.Auth.Attempts.Attempts {})   # one for the application
+
+let key = Metro.Auth.Attempts.key(email, stored, request.cookie("app_browser"))
+match Metro.Auth.Attempts.limited(attempts, key) { signIn(email, password) } do
+  Ok(outcome) => …                                        # what signIn answered
+  Error(wait) => Metro.Auth.Attempts.refusal(wait)        # "Too many attempts. Try again in 4 seconds."
+end
+
+Metro.Auth.Browser.recognition(stored)                    # the app_browser cookie, once signed in
+```
+
+A browser its owner has signed in on is counted apart, so somebody guessing
+elsewhere does not make them wait. The count is for each account, in memory:
+one password tried on many accounts is not slowed down, and a restart starts
+it over.
 
 Metro supplies the pieces; where users and sessions are stored is the
 application's.

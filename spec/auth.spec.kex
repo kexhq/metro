@@ -52,3 +52,57 @@ describe("Metro.Auth.Token") do
     Assert.equal(Metro.Auth.Token.digest(token), Metro.Auth.Token.digest(token))
   end
 end
+
+describe("Metro.Auth.Attempts") do
+  let FREE = Metro.Auth.Attempts.FREE
+
+  it("lets a few through, then has each wait longer, up to a minute") do
+    let attempts = Process.spawn(Metro.Auth.Attempts.Attempts {})
+    (1..FREE).each { |_| Assert.equal(attempts.begin("bob", 1000), Ok(0)) }
+    Assert.equal(attempts.begin("bob", 1000), Ok(2))
+    Assert.equal(attempts.begin("bob", 1001), Ok(1))
+    Assert.equal(attempts.begin("eve", 1001), Ok(0))
+
+    # Being told to wait does not lengthen the wait.
+    Assert.equal(attempts.begin("bob", 1002), Ok(0))
+    Assert.equal(attempts.begin("bob", 1002), Ok(4))
+    Assert.equal([5, 6, 9, 10, 40].map { |count| Metro.Auth.Attempts.pause(count) }, [2, 4, 32, 60, 60])
+  end
+
+  it("forgets the wrong ones after a right one, or a quiet while") do
+    let attempts = Process.spawn(Metro.Auth.Attempts.Attempts {})
+    (1..FREE).each { |_| attempts.begin("bob", 1000) }
+    attempts.succeeded("bob")
+    Assert.equal(attempts.begin("bob", 1000), Ok(0))
+    Assert.equal(attempts.begin("bob", 1000), Ok(0))
+
+    let later = 1000 + Metro.Auth.Attempts.FORGOTTEN
+    (1..FREE).each { |_| attempts.begin("eve", 1000) }
+    Assert.equal(attempts.begin("eve", later), Ok(0))
+    Assert.equal(attempts.begin("eve", later), Ok(0))
+  end
+
+  it("does the work until it is too soon, and says how long to wait") do
+    let attempts = Process.spawn(Metro.Auth.Attempts.Attempts {})
+    let guess = { |password: String|
+      Metro.Auth.Attempts.limited(attempts, "bob") { password == "right" then Ok("in") else Error("wrong") }
+    }
+    (1..FREE - 1).each { |_| Assert.equal(guess("a guess"), Ok(Error("wrong"))) }
+    Assert.equal(guess("right"), Ok(Ok("in")))
+    (1..FREE).each { |_| Assert.equal(guess("a guess"), Ok(Error("wrong"))) }
+    Assert.truthy(guess("right").error?)
+    Assert.equal(Metro.Auth.Attempts.refusal(1), "Too many attempts. Try again in a second.")
+    Assert.equal(Metro.Auth.Attempts.refusal(4), "Too many attempts. Try again in 4 seconds.")
+  end
+
+  it("counts a browser its owner has signed in on apart, and only that one") do
+    let stranger = Metro.Auth.Attempts.key("bob", Just("line"), None)
+    let known = Metro.Auth.Browser.recognition("line")
+    Assert.notEqual(Metro.Auth.Attempts.key("bob", Just("line"), Just(known)), stranger)
+    Assert.equal(Metro.Auth.Attempts.key("bob", Just("line"), Just("made.up")), stranger)
+    Assert.equal(Metro.Auth.Attempts.key("bob", Just("line"), Just("")), stranger)
+    # Not for another account, for a new password, or for no account.
+    Assert.equal(Metro.Auth.Attempts.key("bob", Just("another line"), Just(known)), stranger)
+    Assert.equal(Metro.Auth.Attempts.key("bob", None, Just(known)), stranger)
+  end
+end

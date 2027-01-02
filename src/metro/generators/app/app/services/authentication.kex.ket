@@ -51,6 +51,19 @@ foul signIn(email: String, password: String) -> String or! [String] do
   end
 end
 
+# What wrong passwords for an email are counted under, on a browser with this
+# cookie (`Metro.Auth.Attempts`).
+foul attemptKey(email: String, browser: String?) -> String do
+  let address = App.Forms.Credentials.normalized(email)
+  Metro.Auth.Attempts.key(address, findPassword(address), browser)
+end
+
+# What the browser somebody has just signed in on is known by from now on.
+foul recognition(email: String) -> String? do
+  let stored = findPassword(App.Forms.Credentials.normalized(email))
+  stored.map { |line| Metro.Auth.Browser.recognition(line) }
+end
+
 # Who a session token belongs to, if its session is still good.
 findUser : String? -> User?
 foul findUser(None) = None
@@ -74,6 +87,14 @@ foul signOut(Just(token)) do
 end
 
 private do
+  # The stored password line of an account.
+  foul findPassword(address: String) -> String? do
+    match Users.findWithPassword(address) do
+      Ok(Just((_, stored))) => Just(stored)
+      _                     => None
+    end
+  end
+
   foul findSessionUser(digest: String) -> User? or! String do
     match Sessions.findUserId(digest, Metro.Clock.seconds).try do
       Just(id) => return Users.find(id)

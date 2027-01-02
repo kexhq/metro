@@ -1,0 +1,30 @@
+# Knowing a browser that somebody has signed in on before. It is given a
+# cookie that outlives the session and opens nothing: it only tells
+# `Metro.Auth.Attempts` that this is not a stranger guessing.
+#
+# The cookie is random text and a proof made with the account's stored
+# password line, so nothing has to be kept for it, and a new password ends it.
+module Metro.Auth.Browser
+
+# How long a browser stays known, in seconds: a year.
+let LIFETIME = 31536000
+
+# A new cookie's value, for the account whose stored password line this is.
+foul recognition(stored: String) -> String do
+  let label = Metro.Auth.Token.fresh
+  "${label}.${proof(label, stored)}"
+end
+
+# Whether a cookie's value was made for this account and password.
+let known?(given: String, stored: String) -> Bool do
+  match given.split(".") do
+    # Digests are compared, not what they are of: how long it takes says
+    # nothing about the proof.
+    [label, shown] => Metro.Auth.Token.digest(shown) == Metro.Auth.Token.digest(proof(label, stored))
+    _              => false
+  end
+end
+
+private do
+  let proof(label: String, stored: String) -> String = Metro.Auth.Token.digest("${label}:${stored}")
+end

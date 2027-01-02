@@ -3,7 +3,7 @@ params: [app: String, title: String]
 ---
 # Every address the application has, and who may reach it.
 #
-#   :application   the hub, on every request
+#   :application   the hub and the count of wrong passwords, on every request
 #   :browser       no request from another site; nothing kept by a cache
 #   :members       signed in, or sent to sign in
 #   :guests        signed out, or sent to the home page
@@ -14,6 +14,7 @@ module Config.Routes
 
 using App.Controllers.Accounts, only: [register, registrationPage, signIn, signInPage, signOut]
 using App.Controllers.Home, only: [show]
+using Metro.Auth.Attempts, only: [Attempts]
 using Metro.Live.Hub, only: [Hub]
 using Metro.Plugs, only: [providing]
 using Metro.Router, only: [get, live, pipeline, post, scope, static]
@@ -24,8 +25,10 @@ using Metro.Router, only: [get, live, pipeline, post, scope, static]
 foul routes -> Metro.Router.Router do
   # Tells a person's other tabs when one of them changed something.
   let hub = Process.spawn(Hub {})
+  # Makes somebody guessing passwords wait.
+  let attempts = Process.spawn(Attempts {})
   Metro.Router.define do
-    pipeline(:application, [providing(:hub, hub)])
+    pipeline(:application, [providing(:hub, hub), providing(:attempts, attempts)])
     pipeline(:browser, [Metro.Plugs.sameOrigin, Metro.Plugs.unstored])
     pipeline(:members, [App.Controllers.Application.signedIn])
     pipeline(:guests, [App.Controllers.Application.signedOut])

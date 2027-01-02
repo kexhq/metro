@@ -10,6 +10,8 @@
 #   Metro.Validation     `validates(…)` rules, checked into a changeset
 #   Metro.Auth.Password  PBKDF2 password hashes
 #   Metro.Auth.Token     session tokens, stored as digests
+#   Metro.Auth.Attempts  how often a password may be tried
+#   Metro.Auth.Browser   a browser somebody has signed in on before
 #   Metro.Cookies        reading and issuing cookies, same-origin test
 #   Metro.Plugs          the same-origin plug
 #   Metro.Decimal        decimals as scaled integers
@@ -29,6 +31,8 @@ module Metro do
   export Metro.Validation
   export Metro.Auth.Password
   export Metro.Auth.Token
+  export Metro.Auth.Attempts
+  export Metro.Auth.Browser
   export Metro.Cookies
   export Metro.Plugs
   export Metro.Decimal
